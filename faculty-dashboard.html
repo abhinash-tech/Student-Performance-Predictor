@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Dashboard — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <script src="js/api.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    const _user = API.requireAuth('faculty');
+    if (!_user) document.documentElement.style.display = 'none';
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#059669,#10b981);">🏫</div>
+      <div class="sidebar-brand">AI Predictor <small>Faculty Portal</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Dashboard</div>
+      <a href="#" class="sidebar-item active"><span class="item-icon">🏠</span> Class Overview</a>
+      <a href="#" class="sidebar-item" onclick="filterView('High Risk',this)"><span class="item-icon">🚨</span> High Risk Students</a>
+      <a href="#" class="sidebar-item" onclick="filterView('Medium Risk',this)"><span class="item-icon">⚠️</span> Medium Risk Students</a>
+      <a href="#" class="sidebar-item" onclick="filterView('',this)"><span class="item-icon">👥</span> All Students</a>
+      <div class="sidebar-label" style="margin-top:.5rem;">Analytics</div>
+      <a href="#" class="sidebar-item" onclick="openAnalytics()"><span class="item-icon">📊</span> Class Analytics</a>
+      <div class="sidebar-label" style="margin-top:.5rem;">Account</div>
+      <a href="#" class="sidebar-item" onclick="API.switchAccount(); return false;"><span class="item-icon">🔄</span> Switch Account</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar green session-avatar-el">??</div>
+        <div>
+          <div class="user-name" id="session-name">Loading…</div>
+          <div class="user-role" id="session-id" style="font-size:.72rem;color:var(--text-light);"></div>
+        </div>
+      </div>
+      <button onclick="API.logout()" class="btn btn-outline-dark btn-sm btn-full" style="margin-top:.65rem;">🚪 Logout</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="dashboard-main">
+    <header class="dash-header">
+      <div style="display:flex;align-items:center;gap:.75rem;">
+        <button class="mobile-sidebar-btn" aria-label="Toggle navigation">☰</button>
+        <div>
+          <div class="dash-title">Faculty Dashboard — <span id="session-name-header">Faculty</span></div>
+          <div style="font-size:.75rem;color:var(--text-muted);" id="session-dept">Department · Academic Year 2024–25</div>
+        </div>
+      </div>
+      <div class="dash-actions">
+        <button id="themeToggleBtn" class="notif-btn" onclick="toggleTheme()" style="font-size:1.1rem;">🌙</button>
+        <button class="btn btn-primary btn-sm" onclick="loadStudents()">🔄 Refresh</button>
+        <div class="profile-menu-container">
+          <div class="avatar green session-avatar-el">??</div>
+          <div class="profile-dropdown">
+            <div class="profile-header">
+              <div class="avatar green session-avatar-el">??</div>
+              <div class="profile-header-info">
+                <div class="profile-header-name" id="dropdown-name">Loading...</div>
+                <div class="profile-header-role" id="dropdown-role">Faculty</div>
+              </div>
+            </div>
+            <div style="padding:0.25rem 1.25rem 0.75rem;">
+              <div style="font-size:0.75rem;color:var(--text-muted);" id="dropdown-email">user@college.edu</div>
+            </div>
+            <button class="profile-menu-item" onclick="filterView('profile')">
+              <span class="profile-menu-icon" style="background:#e0f2fe;color:#0369a1;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">👤</span> 
+              View Profile
+            </button>
+            <button class="profile-menu-item" onclick="filterView('', null)">
+              <span class="profile-menu-icon" style="background:#fef3c7;color:#d97706;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">👥</span> 
+              Manage Students
+            </button>
+            <button class="profile-menu-item" onclick="API.toast('Settings coming soon','info')">
+              <span class="profile-menu-icon" style="background:#f3f4f6;color:#4b5563;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">⚙️</span> 
+              Settings
+            </button>
+            <button class="profile-menu-item danger" onclick="API.logout()">
+              <span class="profile-menu-icon">🚪</span> Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="dash-body">
+      <!-- Stat Cards -->
+      <div class="dash-grid dash-grid-4" style="margin-bottom:1.25rem;">
+        <div class="stat-card animate-fadeup"><div class="stat-icon blue">👥</div><div><div class="stat-value" id="stat-total">–</div><div class="stat-label">Total Students</div></div></div>
+        <div class="stat-card animate-fadeup animate-delay-1"><div class="stat-icon red">🚨</div><div><div class="stat-value" id="stat-high">–</div><div class="stat-label">High Risk</div></div></div>
+        <div class="stat-card animate-fadeup animate-delay-2"><div class="stat-icon amber">⚠️</div><div><div class="stat-value" id="stat-med">–</div><div class="stat-label">Medium Risk</div></div></div>
+        <div class="stat-card animate-fadeup animate-delay-3"><div class="stat-icon green">✅</div><div><div class="stat-value" id="stat-low">–</div><div class="stat-label">Low Risk</div></div></div>
+      </div>
+
+      <!-- ⚡ Top Critical Students (Compact Dashboard Card) -->
+      <div class="card" id="compactRiskCard" style="margin-bottom:1.25rem; border-left:4px solid #6366f1;">
+        <div class="chart-head" style="margin-bottom:.75rem; flex-wrap:wrap; gap:.75rem;">
+          <div>
+            <div class="chart-title" style="color:#6366f1;">⚡ Top Critical Students</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:.15rem;">Priority-sorted · High Risk first</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+            <span id="compactResultBadge" style="font-size:0.78rem;background:#f0fdf4;color:#15803d;padding:.15rem .5rem;border-radius:999px;font-weight:600;"></span>
+            <button class="btn btn-outline-dark btn-sm" onclick="scrollToFullTable()" style="font-size:0.8rem;">View All Students →</button>
+          </div>
+        </div>
+
+        <!-- Compact Search + Filter -->
+        <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.85rem;">
+          <div style="flex:1;min-width:160px;position:relative;">
+            <span style="position:absolute;left:.65rem;top:50%;transform:translateY(-50%);font-size:.9rem;pointer-events:none;">🔍</span>
+            <input type="text" id="compactSearch" class="form-input"
+              placeholder="Roll No or Name…" oninput="renderCompactTable()"
+              style="padding:.4rem .75rem .4rem 2rem;width:100%;box-sizing:border-box;font-size:0.85rem;"/>
+          </div>
+          <select id="compactFilter" class="form-select" onchange="renderCompactTable()"
+            style="padding:.4rem 1.4rem .4rem .65rem;min-width:150px;font-size:0.85rem;">
+            <option value="">All Risk Levels</option>
+            <option value="High Risk">🚨 High Risk</option>
+            <option value="Medium Risk">⚠️ Medium Risk</option>
+            <option value="Low Risk">✅ Low Risk</option>
+          </select>
+        </div>
+
+        <!-- Compact Table (desktop/tablet) -->
+        <div class="table-wrap" id="compactTableWrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Roll No</th>
+                <th>Attendance</th>
+                <th>Risk Level</th>
+                <th>Score</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="compactTableBody">
+              <tr><td colspan="7" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile card list -->
+        <div id="compactCardList" style="display:none;"></div>
+      </div>
+
+      <!-- Early Warning Alerts -->
+      <div class="card" style="margin-bottom:1.25rem; border-left:4px solid #ef4444;" id="earlyWarningPanel">
+        <div class="chart-head" style="margin-bottom:.75rem;flex-wrap:wrap;gap:.75rem;">
+          <div class="chart-title" style="color:#ef4444;">🚨 Early Warning Alerts</div>
+          <div style="display:flex; gap:1rem;">
+            <div style="font-size:0.85rem; padding:0.25rem 0.5rem; background:#fef2f2; color:#b91c1c; border-radius:4px; font-weight:600;">High: <span id="warning-high">0</span></div>
+            <div style="font-size:0.85rem; padding:0.25rem 0.5rem; background:#fff7ed; color:#c2410c; border-radius:4px; font-weight:600;">Medium: <span id="warning-med">0</span></div>
+            <div style="font-size:0.85rem; padding:0.25rem 0.5rem; background:#fefce8; color:#a16207; border-radius:4px; font-weight:600;">Low: <span id="warning-low">0</span></div>
+          </div>
+        </div>
+
+        <!-- Search + Filter controls -->
+        <div style="display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+          <div style="flex:1; min-width:180px; position:relative;">
+            <span style="position:absolute; left:.75rem; top:50%; transform:translateY(-50%); font-size:1rem; pointer-events:none;">🔍</span>
+            <input
+              type="text"
+              id="warningSearchInput"
+              class="form-input"
+              placeholder="Search by roll number or name…"
+              oninput="renderWarnings()"
+              style="padding:.45rem .85rem .45rem 2.25rem; width:100%; box-sizing:border-box;"
+            />
+          </div>
+          <select
+            id="warningRiskFilter"
+            class="form-select"
+            onchange="renderWarnings()"
+            style="padding:.45rem 1.5rem .45rem .75rem; min-width:160px;"
+          >
+            <option value="">All Risk Levels</option>
+            <option value="High">🚨 High Risk</option>
+            <option value="Medium">⚠️ Medium Risk</option>
+            <option value="Low">🔔 Low Risk</option>
+          </select>
+          <div id="warningResultCount" style="font-size:0.82rem; color:var(--text-muted); white-space:nowrap;"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Student</th>
+                <th>Stats</th>
+                <th>Reason</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="earlyWarningBody">
+              <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading early warnings…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Student Risk Table -->
+      <div class="card" id="fullStudentRiskCard" style="margin-bottom:1.25rem;">
+        <div class="chart-head" style="margin-bottom:1rem;flex-wrap:wrap;gap:.75rem;">
+          <div class="chart-title">🚨 Student Risk Table</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <input type="text" class="form-input" id="searchInput" style="width:200px;padding:.45rem .85rem;" placeholder="🔍 Search student…" oninput="loadStudents()" />
+            <select class="form-select" id="riskFilter" style="width:150px;padding:.45rem 1.5rem .45rem .75rem;" onchange="loadStudents()">
+              <option value="">All Risk Levels</option>
+              <option value="High Risk">High Risk</option>
+              <option value="Medium Risk">Medium Risk</option>
+              <option value="Low Risk">Low Risk</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Student Name</th><th>Roll No</th><th>Avg Attendance</th><th>AI Risk Level</th><th>Score</th><th>Actions</th></tr></thead>
+            <tbody id="studentTableBody"><tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Data entry modal placeholder -->
+      <div id="dataEntryPanel" style="display:none;" class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+          <div class="chart-title">✏️ Edit Academic Data — <span id="editStudentName">Student</span></div>
+          <button onclick="document.getElementById('dataEntryPanel').style.display='none';" class="btn btn-outline-dark btn-sm">✕ Close</button>
+        </div>
+
+        <!-- Editable Identity Fields -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem;padding:1rem;background:var(--surface,#f9fafb);border:1px solid var(--border);border-radius:8px;border-left:4px solid #059669;">
+          <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem;grid-column:1/-1;">
+            <span style="font-size:.75rem;font-weight:700;color:#059669;">&#9999;&#65039; Identity Fields</span>
+            <span style="font-size:.72rem;padding:.1rem .45rem;background:#d1fae5;color:#065f46;border-radius:4px;font-weight:600;">Editable by Faculty</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-size:.78rem;">Student Name <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="roStudentName" class="form-input"
+              placeholder="e.g. Student Q01"
+              style="padding:.6rem 1rem;font-weight:600;"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-size:.78rem;">Roll Number <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="roRollNumber" class="form-input"
+              placeholder="Q01–Q66 or LEQ01–LEQ04"
+              style="padding:.6rem 1rem;font-family:monospace;font-weight:600;text-transform:uppercase;"/>
+            <div style="font-size:.72rem;color:var(--text-muted);margin-top:.25rem;">Accepted: Q01–Q66 &middot; LEQ01–LEQ04</div>
+          </div>
+          <div style="grid-column:1/-1;display:flex;gap:.75rem;align-items:center;">
+            <button class="btn btn-primary btn-sm" onclick="saveStudentIdentity()" style="background:#059669;border-color:#059669;">&#128190; Update Details</button>
+            <span id="identityResult" style="font-size:.82rem;"></span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1rem;" id="subjectSelectWrap">
+          <div class="form-group">
+            <label class="form-label">Select Subject</label>
+            <select class="form-select" id="editSubjectId" style="padding:.6rem 2rem .6rem .75rem;"><option value="">Loading subjects…</option></select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem;">
+          <div class="form-group">
+            <label class="form-label">MID-1 Marks (/20)</label>
+            <input type="number" id="mid1" class="form-input" min="0" max="20" placeholder="e.g. 18" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">MID-2 Marks (/20)</label>
+            <input type="number" id="mid2" class="form-input" min="0" max="20" placeholder="e.g. 19" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assignment (/10)</label>
+            <input type="number" id="assignment" class="form-input" min="0" max="10" placeholder="e.g. 9" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">External Exam (/50)</label>
+            <input type="number" id="external_marks" class="form-input" min="0" max="50" placeholder="e.g. 45" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Classes Held</label>
+            <input type="number" id="classesHeld" class="form-input" min="0" placeholder="e.g. 50" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Classes Attended</label>
+            <input type="number" id="classesAttended" class="form-input" min="0" placeholder="e.g. 42" style="padding:.65rem 1rem;" />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem;">
+          <div class="form-group">
+            <label class="form-label">Participation (1–10)</label>
+            <input type="number" id="participation" class="form-input" min="1" max="10" placeholder="e.g. 7" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Engagement (1–10)</label>
+            <input type="number" id="engagement" class="form-input" min="1" max="10" placeholder="e.g. 6" style="padding:.65rem 1rem;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Discipline (1–10)</label>
+            <input type="number" id="discipline" class="form-input" min="1" max="10" placeholder="e.g. 8" style="padding:.65rem 1rem;" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:.75rem;">
+          <button class="btn btn-primary" onclick="saveAllData()">💾 Save All &amp; Re-run Prediction</button>
+          <button class="btn btn-outline-dark" onclick="document.getElementById('dataEntryPanel').style.display='none';">Cancel</button>
+        </div>
+        <div id="saveResult" style="margin-top:1rem;"></div>
+      </div>
+      
+      <!-- ANALYTICS SECTION -->
+      <div id="tab-analytics" style="display:none; flex-direction:column; gap:1.25rem;">
+        
+        <!-- Filter Header -->
+        <div class="card" style="padding:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <div class="chart-title">📊 Class Analytics Hub</div>
+            <div style="display:flex; gap:.75rem;">
+              <button class="btn btn-outline-dark btn-sm" onclick="fetchFacultyAnalytics()">🔄 Refresh Analytics</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weak Subject Alert -->
+        <div id="analytics-weak-subject-alert" style="background:#fefce8; border-left:4px solid #eab308; padding:1rem; border-radius:6px; color:#854d0e; display:none; align-items:center; gap:0.5rem; font-weight:600;">
+          ⚠️ <span>Detecting weak subject...</span>
+        </div>
+
+        <!-- Row 1: Risk & Subjects -->
+        <div class="dash-grid dash-grid-2">
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">Risk Distribution</div></div>
+            <div style="position:relative; height:280px; width:100%; display:flex; justify-content:center;">
+              <canvas id="riskPieChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">Subject Performance Averages</div></div>
+            <div style="position:relative; height:280px; width:100%;">
+              <canvas id="subjectBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Attendance & Trends -->
+        <div class="dash-grid dash-grid-2">
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">Attendance Insights</div></div>
+            <div style="position:relative; height:280px; width:100%; display:flex; justify-content:center;">
+              <canvas id="attendanceDoughnutChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">MID Performance Trend</div></div>
+            <div style="position:relative; height:280px; width:100%;">
+              <canvas id="midTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Top Performers & Low Attendance -->
+        <div class="dash-grid dash-grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">🏆 Top 5 Performers</div></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Rank</th><th>Student Name</th><th>Roll No</th><th>Avg Marks</th></tr></thead>
+                <tbody id="topPerformersBody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Loading performers...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="chart-head"><div class="chart-title">⚠️ Low Attendance Alerts (< 75%)</div></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Roll No</th><th>Student Name</th><th>Attendance</th><th>Action</th></tr></thead>
+                <tbody id="lowAttendanceBody">
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Loading alerts...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 4: Student Risk Heatmap -->
+        <div class="card" style="margin-top:0.25rem;">
+          <div class="chart-head"><div class="chart-title">🔥 Student Risk Heatmap</div></div>
+          <div class="table-wrap" style="max-height: 400px; overflow-y: auto;">
+            <table class="data-table">
+              <thead>
+                <tr id="heatmapHeaders">
+                  <th style="min-width: 150px; position: sticky; left: 0; z-index: 1;">Student</th>
+                </tr>
+              </thead>
+              <tbody id="heatmapBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Loading heatmap...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex; gap:1rem; margin-top:1rem; font-size:0.85rem; justify-content:flex-end;">
+            <div style="display:flex; align-items:center; gap:0.25rem;"><span style="display:inline-block; width:12px; height:12px; background:#22c55e; border-radius:2px;"></span> Low Risk</div>
+            <div style="display:flex; align-items:center; gap:0.25rem;"><span style="display:inline-block; width:12px; height:12px; background:#f59e0b; border-radius:2px;"></span> Medium Risk</div>
+            <div style="display:flex; align-items:center; gap:0.25rem;"><span style="display:inline-block; width:12px; height:12px; background:#ef4444; border-radius:2px;"></span> High Risk</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PROFILE SECTION -->
+      <div id="tab-profile" style="display:none;">
+        <div class="card" style="max-width:800px;margin:0 auto;">
+          <div class="chart-head" style="margin-bottom:1.25rem;">
+            <div class="chart-title">👨‍🏫 Faculty Profile</div>
+            <span class="badge badge-success">Active Faculty</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);">
+            <div class="avatar green" style="width:80px;height:80px;font-size:2rem;flex-shrink:0;" id="profile-avatar-large">??</div>
+            <div>
+              <div style="font-size:1.5rem;font-weight:800;color:var(--text);margin-bottom:0.25rem;" id="profile-name">Faculty Name</div>
+              <div style="color:var(--text-muted);font-size:0.9rem;" id="profile-email">faculty@college.edu</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">Faculty ID</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-id">Loading...</div></div>
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">Department</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-dept">Loading...</div></div>
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">Primary Role</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;">Assistant Professor</div></div>
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">Students Monitored</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-students">Loading...</div></div>
+          </div>
+        </div>
+      </div><!-- /tab-profile -->
+
+    </div>
+  </main>
+</div>
+
+<script src="js/script.js"></script>
+<script src="js/faculty-analytics.js"></script>
+<script>
+let currentStudentId = null;
+let subjectsList = [];
+
+// ── Init ──────────────────────────────────────────────────────
+(function init() {
+  API.populateUserInfo();
+  const u = API.getSession();
+  if (u) {
+    const h = document.getElementById('session-name-header');
+    if (h) h.textContent = u.name;
+    const deptEl = document.getElementById('session-dept');
+    if (deptEl && u.dept) deptEl.textContent = u.dept + ' · Academic Year 2024–25';
+    const sId = document.getElementById('session-id');
+    if (sId) sId.textContent = u.code || 'Faculty';
+
+    // Profile Dropdown bindings
+    const dName = document.getElementById('dropdown-name');
+    if(dName) dName.textContent = u.name;
+    const dEmail = document.getElementById('dropdown-email');
+    if(dEmail) dEmail.textContent = u.email;
+    const dRole = document.getElementById('dropdown-role');
+    if(dRole) dRole.textContent = `Faculty · ${u.dept||''}`;
+
+    // Profile Page Bindings
+    const pName = document.getElementById('profile-name');
+    if(pName) pName.textContent = u.name;
+    const pEmail = document.getElementById('profile-email');
+    if(pEmail) pEmail.textContent = u.email;
+    const pId = document.getElementById('profile-id');
+    if(pId) pId.textContent = u.code || 'N/A';
+    const pDept = document.getElementById('profile-dept');
+    if(pDept) pDept.textContent = u.dept_name || u.dept || 'N/A';
+    const pAvLg = document.getElementById('profile-avatar-large');
+    if(pAvLg) pAvLg.textContent = (u.name||'??').substring(0,2).toUpperCase();
+  }
+  loadStudents();
+  fetchEarlyWarnings();
+})();
+
+// ── Early Warnings — cached dataset ──────────────────────────
+let _allWarnings = [];
+
+const _warnBadgeColors = {
+  'High':   'background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;',
+  'Medium': 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;',
+  'Low':    'background:#fefce8; color:#a16207; border:1px solid #fef08a;'
+};
+const _warnIcons = { 'High': '🚨', 'Medium': '⚠️', 'Low': '🔔' };
+const _riskLabel = { 'High': 'High Risk', 'Medium': 'Medium Risk', 'Low': 'Low Risk' };
+
+// ── Render Early Warnings (client-side filter) ────────────────
+function renderWarnings() {
+  const tbody      = document.getElementById('earlyWarningBody');
+  const countEl    = document.getElementById('warningResultCount');
+  const searchVal  = (document.getElementById('warningSearchInput')?.value  || '').trim().toLowerCase();
+  const filterVal  = (document.getElementById('warningRiskFilter')?.value   || '');
+
+  if (!tbody) return;
+
+  // Apply filters
+  const filtered = _allWarnings.filter(a => {
+    const matchesSearch = !searchVal ||
+      a.roll_number.toLowerCase().includes(searchVal) ||
+      a.name.toLowerCase().includes(searchVal);
+    const matchesRisk   = !filterVal || a.priority === filterVal;
+    return matchesSearch && matchesRisk;
+  });
+
+  // Update result count badge
+  if (countEl) {
+    if (filtered.length === _allWarnings.length && !searchVal && !filterVal) {
+      countEl.textContent = '';
+    } else if (filtered.length === 0) {
+      countEl.textContent = '';
+    } else {
+      const label = filterVal ? _riskLabel[filterVal] : 'student';
+      const plural = filtered.length === 1 ? '' : 's';
+      countEl.innerHTML = `<span style="background:#f0fdf4;color:#15803d;padding:.2rem .55rem;border-radius:999px;font-weight:600;">Showing ${filtered.length} ${label}${plural}</span>`;
+    }
+  }
+
+  // No results
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">No students found for the selected search or filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(a => `
+    <tr>
+      <td><span style="font-size:0.8rem; font-weight:700; padding:0.25rem 0.5rem; border-radius:4px; ${_warnBadgeColors[a.priority]}">${_warnIcons[a.priority]} ${a.priority.toUpperCase()}</span></td>
+      <td>
+        <div style="font-weight:600; color:var(--text);">${a.name}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">${a.roll_number}</div>
+      </td>
+      <td>
+        <div style="font-size:0.8rem;">Att: <span style="font-weight:600;${a.att_pct < 75 ? 'color:#ef4444;' : ''}">${a.att_pct}%</span></div>
+        <div style="font-size:0.8rem;">Avg: <span style="font-weight:600;${a.avg_marks < 50 ? 'color:#ef4444;' : ''}">${a.avg_marks}</span></div>
+      </td>
+      <td style="max-width:300px;">
+        <div style="font-size:0.85rem; color:#4b5563; font-weight:500; margin-bottom:0.25rem;">${a.reason}</div>
+        <div style="font-size:0.75rem; color:#6b7280; font-style:italic;">💡 ${a.recommendation}</div>
+      </td>
+      <td>
+        <div style="display:flex; flex-direction:column; gap:0.25rem;">
+          <button class="btn btn-outline-dark btn-sm" onclick="alert('View Student Profile: ${a.roll_number}')">View Profile</button>
+          <button class="btn btn-primary btn-sm" style="background:#0284c7; border:none;" onclick="alert('Sending warning message to ${a.name}')">Message</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── Fetch Early Warnings (once, then cache) ───────────────────
+async function fetchEarlyWarnings() {
+  const tbody = document.getElementById('earlyWarningBody');
+  if (!tbody) return;
+
+  const data = await API.get('/faculty/early-warnings');
+  if (!data?.ok) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--danger);">Failed to load early warnings.</td></tr>`;
+    return;
+  }
+
+  const { summary, alerts } = data;
+  _allWarnings = alerts || [];
+
+  document.getElementById('warning-high').textContent = summary.high;
+  document.getElementById('warning-med').textContent  = summary.medium;
+  document.getElementById('warning-low').textContent  = summary.low;
+
+  if (_allWarnings.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">\u2705 No early warnings detected. Class is performing optimally!</td></tr>`;
+    return;
+  }
+
+  // Initial render (no filters)
+  renderWarnings();
+}
+
+// ── Student dataset cache ─────────────────────────────────────
+let _allStudents = [];
+
+// Risk sort order for priority display
+const _riskOrder = { 'High Risk': 0, 'Medium Risk': 1, 'Low Risk': 2 };
+
+// ── Render Compact Top-10 Card (client-side) ──────────────────
+function renderCompactTable() {
+  const compactBody = document.getElementById('compactTableBody');
+  const cardList    = document.getElementById('compactCardList');
+  const badgeEl     = document.getElementById('compactResultBadge');
+  const searchVal   = (document.getElementById('compactSearch')?.value || '').trim().toLowerCase();
+  const filterVal   = (document.getElementById('compactFilter')?.value  || '');
+
+  const riskColors = { 'High Risk':'badge-danger', 'Medium Risk':'badge-warning', 'Low Risk':'badge-success' };
+  const riskBorder = { 'High Risk':'#ef4444',       'Medium Risk':'#f59e0b',       'Low Risk':'#22c55e' };
+
+  // Sort full list: High → Medium → Low, then filter, then take top 10
+  const sorted = [..._allStudents].sort((a, b) =>
+    (_riskOrder[a.risk_level] ?? 9) - (_riskOrder[b.risk_level] ?? 9)
+  );
+
+  const filtered = sorted.filter(s => {
+    const q = searchVal;
+    const matchSearch = !q || s.roll_number.toLowerCase().includes(q) || s.name.toLowerCase().includes(q);
+    const matchRisk   = !filterVal || s.risk_level === filterVal;
+    return matchSearch && matchRisk;
+  });
+
+  const top10 = filtered.slice(0, 10);
+
+  // Result badge
+  if (badgeEl) {
+    if (top10.length > 0) {
+      const extra = filtered.length > 10 ? ` of ${filtered.length}` : '';
+      badgeEl.textContent = `Showing ${top10.length}${extra} student${top10.length !== 1 ? 's' : ''}`;
+      badgeEl.style.display = '';
+    } else {
+      badgeEl.textContent = '';
+      badgeEl.style.display = 'none';
+    }
+  }
+
+  // No results
+  if (top10.length === 0) {
+    if (compactBody) compactBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:1.5rem;color:var(--text-muted);">No students found for the selected search or filter.</td></tr>`;
+    if (cardList)    cardList.innerHTML    = `<div style="text-align:center;padding:1.5rem;color:var(--text-muted);">No students found.</div>`;
+    return;
+  }
+
+  // Desktop table rows
+  if (compactBody) {
+    compactBody.innerHTML = top10.map((s, i) => `
+      <tr style="${s.risk_level === 'High Risk' ? 'background:rgba(239,68,68,.04);' : ''}">
+        <td style="font-weight:700;color:${riskBorder[s.risk_level] || 'var(--text-muted)'}">${i + 1}</td>
+        <td style="font-weight:600;">${s.name}</td>
+        <td style="font-family:monospace;font-size:0.85rem;">${s.roll_number}</td>
+        <td style="color:${parseFloat(s.avg_att) < 75 ? 'var(--danger)' : 'var(--success)'};font-weight:700;">${s.avg_att}%</td>
+        <td><span class="badge ${riskColors[s.risk_level] || 'badge-neutral'}">${s.risk_level || 'Not Predicted'}</span></td>
+        <td>${s.score ? parseFloat(s.score).toFixed(1) : '–'}</td>
+        <td>
+          <div style="display:flex;gap:.35rem;flex-wrap:wrap;">
+            <button class="action-btn edit" onclick="openEdit('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">✏️ Edit</button>
+            <button class="action-btn edit" style="background:#eff6ff;" onclick="triggerPredict('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">🤖 Predict</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  // Mobile card list
+  if (cardList) {
+    cardList.innerHTML = top10.map(s => `
+      <div style="border:1px solid var(--border);border-left:4px solid ${riskBorder[s.risk_level] || '#cbd5e1'};border-radius:8px;padding:.9rem 1rem;margin-bottom:.65rem;background:var(--surface);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.4rem;">
+          <div>
+            <div style="font-weight:700;color:var(--text);">${s.name}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);font-family:monospace;">${s.roll_number}</div>
+          </div>
+          <span class="badge ${riskColors[s.risk_level] || 'badge-neutral'}">${s.risk_level || 'N/A'}</span>
+        </div>
+        <div style="display:flex;gap:1rem;font-size:0.82rem;margin-bottom:.6rem;">
+          <span>Att: <strong style="color:${parseFloat(s.avg_att) < 75 ? 'var(--danger)' : 'var(--success)'}">${s.avg_att}%</strong></span>
+          <span>Score: <strong>${s.score ? parseFloat(s.score).toFixed(1) : '–'}</strong></span>
+        </div>
+        <div style="display:flex;gap:.4rem;">
+          <button class="action-btn edit" onclick="openEdit('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">✏️ Edit Data</button>
+          <button class="action-btn edit" style="background:#eff6ff;" onclick="triggerPredict('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">🤖 Predict</button>
+        </div>
+      </div>`).join('');
+  }
+}
+
+// Toggle compact card between table and card layout based on viewport
+function _applyCompactLayout() {
+  const isNarrow = window.innerWidth < 640;
+  const wrap  = document.getElementById('compactTableWrap');
+  const cards = document.getElementById('compactCardList');
+  if (wrap)  wrap.style.display  = isNarrow ? 'none' : '';
+  if (cards) cards.style.display = isNarrow ? '' : 'none';
+}
+window.addEventListener('resize', _applyCompactLayout);
+
+// Scroll to the full student risk table
+function scrollToFullTable() {
+  const el = document.getElementById('fullStudentRiskCard');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Load students from API ────────────────────────────────────
+async function loadStudents() {
+  const search = document.getElementById('searchInput')?.value || '';
+  const risk   = document.getElementById('riskFilter')?.value  || '';
+
+  // On first load (no filters active), fetch all students and cache them
+  const params = new URLSearchParams();
+  if (search) params.append('search', search);
+  if (risk)   params.append('risk', risk);
+
+  const data = await API.get(`/faculty/students?${params.toString()}`);
+  if (!data?.ok) { API.toast(data?.error || 'Failed to load students.', 'error'); return; }
+
+  const students = data.students;
+
+  // Cache when no filters are active (canonical full list)
+  if (!search && !risk) {
+    _allStudents = students;
+    _applyCompactLayout();
+    renderCompactTable();
+  }
+
+  // Update stat cards from the unfiltered cache if available
+  const base = (!search && !risk) ? students : _allStudents;
+  document.getElementById('stat-total').textContent = base.length || students.length;
+  document.getElementById('stat-high').textContent  = base.filter(s => s.risk_level === 'High Risk').length;
+  document.getElementById('stat-med').textContent   = base.filter(s => s.risk_level === 'Medium Risk').length;
+  document.getElementById('stat-low').textContent   = base.filter(s => s.risk_level === 'Low Risk').length;
+
+  // Full risk table
+  const riskColors = { 'High Risk':'badge-danger', 'Medium Risk':'badge-warning', 'Low Risk':'badge-success' };
+  const tbody = document.getElementById('studentTableBody');
+  if (students.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">Student record not found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = students.map((s, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td style="font-weight:600;">${s.name}</td>
+      <td>${s.roll_number}</td>
+      <td style="color:${parseFloat(s.avg_att) < 75 ? 'var(--danger)' : 'var(--success)'};font-weight:700;">${s.avg_att}%</td>
+      <td><span class="badge ${riskColors[s.risk_level] || 'badge-neutral'}">${s.risk_level || 'Not Predicted'}</span></td>
+      <td>${s.score ? parseFloat(s.score).toFixed(1) : '–'}</td>
+      <td style="display:flex;gap:.4rem;">
+        <button class="action-btn edit" onclick="openEdit('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">✏️ Edit Data</button>
+        <button class="action-btn edit" style="background:#eff6ff;" onclick="triggerPredict('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">🤖 Predict</button>
+      </td>
+    </tr>`).join('');
+
+  const pSt = document.getElementById('profile-students');
+  if (pSt) pSt.textContent = base.length || students.length;
+}
+
+function filterView(risk, el) {
+  // Hide all main cards when viewing profile, otherwise show them
+  const cards = document.querySelectorAll('.dash-body > .card, .dash-body > .dash-grid');
+  const profTab = document.getElementById('tab-profile');
+  
+  if (risk === 'profile') {
+    cards.forEach(c => c.style.display = 'none');
+    if (profTab) profTab.style.display = '';
+  } else {
+    cards.forEach(c => c.style.display = '');
+    if (profTab) profTab.style.display = 'none';
+    document.getElementById('riskFilter').value = risk;
+    loadStudents();
+  }
+
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+async function triggerPredict(studentId, name) {
+  API.toast(`Running AI prediction for ${name}…`, 'info');
+  const data = await API.post(`/faculty/predict/${studentId}`);
+  if (data?.ok) {
+    API.toast(`${name}: ${data.prediction.risk_level} (${data.prediction.confidence}% confidence)`, 'success');
+    loadStudents();
+  } else {
+    API.toast(data?.error || 'Prediction failed.', 'error');
+  }
+}
+
+// ── Open data entry panel ─────────────────────────────────────
+async function openEdit(studentId, name) {
+  currentStudentId = studentId;
+  // Title bar display
+  document.getElementById('editStudentName').textContent = name;
+  // Populate read-only identity fields
+  const roName = document.getElementById('roStudentName');
+  const roRoll = document.getElementById('roRollNumber');
+  if (roName) roName.value = name;
+  if (roRoll) roRoll.value = studentId;
+  document.getElementById('dataEntryPanel').style.display = '';
+  document.getElementById('saveResult').innerHTML = '';
+
+  // Load student detail to pre-fill fields
+  const data = await API.get(`/faculty/student/${studentId}`);
+  if (!data?.ok) { API.toast('Failed to load student data.', 'error'); return; }
+
+  subjectsList = data.subjects || [];
+  const subSel = document.getElementById('editSubjectId');
+  subSel.innerHTML = subjectsList.map(s =>
+    `<option value="${s.id}">${s.code} — ${s.subject_name}</option>`
+  ).join('');
+
+  // Pre-fill first subject
+  if (subjectsList[0]) prefillSubjectData(subjectsList[0]);
+
+  subSel.onchange = () => {
+    const sub = subjectsList.find(s => s.id == subSel.value);
+    if (sub) prefillSubjectData(sub);
+  };
+
+  // Behavior
+  const beh = data.behavior;
+  if (beh) {
+    document.getElementById('participation').value = beh.participation || '';
+    document.getElementById('engagement').value    = beh.engagement    || '';
+    document.getElementById('discipline').value    = beh.discipline    || '';
+  }
+
+  document.getElementById('dataEntryPanel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function prefillSubjectData(sub) {
+  document.getElementById('mid1').value          = sub.mid1 != null ? sub.mid1 : '';
+  document.getElementById('mid2').value          = sub.mid2 != null ? sub.mid2 : '';
+  document.getElementById('assignment').value    = sub.assignment != null ? sub.assignment : '';
+  document.getElementById('external_marks').value= sub.external_marks != null ? sub.external_marks : '';
+  document.getElementById('classesHeld').value   = sub.classes_held      || '';
+  document.getElementById('classesAttended').value = sub.classes_attended || '';
+}
+
+// ── Save all data ─────────────────────────────────────────────
+async function saveAllData() {
+  if (!currentStudentId) return;
+  const subjectId = parseInt(document.getElementById('editSubjectId').value);
+  const resultEl  = document.getElementById('saveResult');
+  resultEl.innerHTML = '<span style="color:var(--text-muted);">⏳ Saving…</span>';
+
+  // Save marks
+  await API.post('/faculty/marks', {
+    studentId: currentStudentId, subjectId,
+    mid1: parseFloat(document.getElementById('mid1').value) || null,
+    mid2: parseFloat(document.getElementById('mid2').value) || null,
+    assignment: parseFloat(document.getElementById('assignment').value) || null,
+    external_marks: parseFloat(document.getElementById('external_marks').value) || null,
+  });
+
+  // Save attendance
+  const held = parseInt(document.getElementById('classesHeld').value);
+  const att  = parseInt(document.getElementById('classesAttended').value);
+  if (held) await API.post('/faculty/attendance', { studentId: currentStudentId, subjectId, classesHeld: held, classesAttended: att || 0 });
+
+  // Save behavior
+  const p = parseInt(document.getElementById('participation').value);
+  const e = parseInt(document.getElementById('engagement').value);
+  const d = parseInt(document.getElementById('discipline').value);
+  if (p && e && d) await API.post('/faculty/behavior', { studentId: currentStudentId, participation: p, engagement: e, discipline: d });
+
+  // Trigger prediction
+  const pred = await API.post(`/faculty/predict/${currentStudentId}`);
+
+  if (pred?.ok) {
+    resultEl.innerHTML = `<div style="background:#d1fae5;color:#065f46;padding:.75rem 1rem;border-radius:.5rem;font-weight:600;">✅ Saved! New Prediction: <strong>${pred.prediction.risk_level}</strong> (${pred.prediction.confidence.toFixed(1)}% confidence)</div>`;
+    API.toast('Data saved and prediction updated!', 'success');
+    loadStudents();
+  } else {
+    resultEl.innerHTML = '<div style="background:#fee2e2;color:#991b1b;padding:.75rem 1rem;border-radius:.5rem;">⚠️ Data saved but prediction failed.</div>';
+  }
+}
+
+// ── Save Student Identity (name + roll number) ───────────────
+// Validation: non-empty name, roll number must match Q01-Q66 or LEQ01-LEQ04
+async function saveStudentIdentity() {
+  const resultEl  = document.getElementById('identityResult');
+  const nameInput = document.getElementById('roStudentName');
+  const rollInput = document.getElementById('roRollNumber');
+
+  const name    = (nameInput?.value || '').trim();
+  const newRoll = (rollInput?.value  || '').trim().toUpperCase();
+
+  // Client-side validation
+  if (!name) {
+    resultEl.innerHTML = `<span style="color:var(--danger);">&#9888;&#65039; Student Name must not be empty.</span>`;
+    nameInput.focus();
+    return;
+  }
+
+  const validQ   = /^Q(0[1-9]|[1-5]\d|6[0-6])$/;
+  const validLEQ = /^LEQ0[1-4]$/;
+  if (!validQ.test(newRoll) && !validLEQ.test(newRoll)) {
+    resultEl.innerHTML = `<span style="color:var(--danger);">&#9888;&#65039; Invalid Roll Number. Use Q01–Q66 or LEQ01–LEQ04.</span>`;
+    rollInput.focus();
+    return;
+  }
+
+  resultEl.innerHTML = '<span style="color:var(--text-muted);">&#8987; Saving…</span>';
+
+  const data = await API.put(`/faculty/student/${currentStudentId}`, { name, roll_number: newRoll });
+
+  if (data?.ok) {
+    resultEl.innerHTML = `<span style="color:#059669;font-weight:600;">&#10003; ${data.message}</span>`;
+    // Refresh title and internal ID so further saves use the new roll
+    document.getElementById('editStudentName').textContent = name;
+    currentStudentId = data.student.roll_number;
+    rollInput.value  = data.student.roll_number;
+    nameInput.value  = data.student.name;
+    // Refresh both tables in background
+    loadStudents();
+  } else {
+    resultEl.innerHTML = `<span style="color:var(--danger);">&#9888;&#65039; ${data?.error || 'Update failed.'}</span>`;
+  }
+}
+
+async function openAnalytics() { API.toast('Analytics panel — enhanced charts coming in next update.','info'); }
+</script>
+</body>
+</html>

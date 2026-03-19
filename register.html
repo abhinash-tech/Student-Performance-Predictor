@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — AI Performance Predictor</title>
+  <meta name="description" content="Register as a student or faculty in the AI-Based Student Performance Predictor system." />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .reg-tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; background: var(--bg-secondary); border-radius: var(--radius); padding: .25rem; }
+    .reg-tab { flex: 1; padding: .55rem; border-radius: var(--radius-sm); font-size: .85rem; font-weight: 600; color: var(--text-muted); text-align: center; cursor: pointer; transition: all .2s; border: none; background: none; }
+    .reg-tab.active { background: var(--bg-card); color: var(--primary); box-shadow: var(--shadow-sm); }
+    .grid-half { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:480px){ .grid-half { grid-template-columns: 1fr; } }
+    .pw-strength { height: 4px; border-radius: 99px; margin-top: .35rem; transition: all .3s; }
+  </style>
+</head>
+<body class="auth-page">
+
+  <nav class="auth-nav">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🎓</div>
+      <div>AI Predictor <span>Registration</span></div>
+    </a>
+    <div style="display:flex;gap:.75rem;">
+      <a href="student-login.html" class="btn btn-outline-dark btn-sm">Student Login</a>
+      <a href="faculty-login.html" class="btn btn-outline-dark btn-sm">Faculty Login</a>
+    </div>
+  </nav>
+
+  <div class="auth-body" style="padding:2rem 1.5rem;">
+    <div class="auth-wrapper" style="max-width:960px;grid-template-columns:1fr 1.5fr;">
+
+      <!-- Left Panel -->
+      <div class="auth-panel auth-panel-left">
+        <div class="auth-logo">📝</div>
+        <h2 class="auth-panel-title">Join the Platform</h2>
+        <p class="auth-panel-desc">
+          Create your account to start tracking academic performance and receive AI-powered insights.
+        </p>
+        <div class="auth-features">
+          <div class="auth-feature"><span class="check">✅</span> Free to join</div>
+          <div class="auth-feature"><span class="check">✅</span> Instant dashboard access</div>
+          <div class="auth-feature"><span class="check">✅</span> AI performance predictions</div>
+          <div class="auth-feature"><span class="check">✅</span> Personalized improvement tips</div>
+        </div>
+        <div style="background:rgba(255,255,255,.12);border-radius:.5rem;padding:.75rem 1rem;font-size:.78rem;opacity:.85;line-height:1.6;margin-top:.5rem;">
+          ⚠️ <strong>Important:</strong> Only institutional email addresses are accepted (e.g. <em>yourname@college.edu</em>). Gmail, Yahoo, etc. are not allowed.
+        </div>
+      </div>
+
+      <!-- Right: Registration Form -->
+      <div class="auth-panel">
+
+        <!-- Role Selector tabs -->
+        <div class="reg-tabs">
+          <button class="reg-tab active" id="tab-student" onclick="switchTab('student')">👨‍🎓 Student Registration</button>
+          <button class="reg-tab" id="tab-faculty" onclick="switchTab('faculty')">👨‍🏫 Faculty Registration</button>
+        </div>
+
+        <!-- Global error banner -->
+        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;border-radius:.5rem;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#991b1b;align-items:center;gap:.5rem;">
+          <span>❌</span><span id="global-error-msg"></span>
+        </div>
+
+        <!-- ══ STUDENT FORM ══════════════════════════════════ -->
+        <div id="panel-student" class="tab-panel active">
+          <h2 class="auth-form-title" style="font-size:1.3rem;">Create Student Account</h2>
+          <p class="auth-form-subtitle">Use your college-issued email to register.</p>
+
+          <form class="auth-form" id="studentRegForm" novalidate>
+
+            <div class="grid-half">
+              <!-- Full Name -->
+              <div class="form-group">
+                <label class="form-label" for="s-field-name">Full Name <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">👤</span>
+                  <input type="text" id="s-field-name" name="name" class="form-input" placeholder="Your full name" required />
+                </div>
+                <span class="form-error" id="s-err-name"></span>
+              </div>
+              <!-- Roll Number -->
+              <div class="form-group">
+                <label class="form-label" for="s-field-studentId">Roll Number <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🎫</span>
+                  <input type="text" id="s-field-studentId" name="studentId" class="form-input" placeholder="e.g. CS2021001" required />
+                </div>
+                <span class="form-error" id="s-err-studentId"></span>
+              </div>
+            </div>
+
+            <!-- Department -->
+            <div class="form-group">
+              <label class="form-label" for="s-field-department">Department <span style="color:var(--danger)">*</span></label>
+              <div class="input-wrapper">
+                <span class="input-icon">🏛️</span>
+                <select id="s-field-department" name="department" class="form-select" style="padding-left:2.75rem;">
+                  <option value="">Select your department</option>
+                  <option>Computer Science &amp; Engineering</option>
+                  <option>Electronics &amp; Communication Engineering</option>
+                  <option>Mechanical Engineering</option>
+                  <option>Civil Engineering</option>
+                  <option>Electrical &amp; Electronics Engineering</option>
+                  <option>Information Technology</option>
+                  <option>AI &amp; Data Science</option>
+                  <option>Computer Science &amp; Business Systems</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- College Email -->
+            <div class="form-group">
+              <label class="form-label" for="s-field-email">College Email <span style="color:var(--danger)">*</span></label>
+              <div class="input-wrapper">
+                <span class="input-icon">📧</span>
+                <input type="email" id="s-field-email" name="email" class="form-input" placeholder="yourname@college.edu" required />
+              </div>
+              <span class="form-error" id="s-err-email"></span>
+            </div>
+
+            <div class="grid-half">
+              <!-- Password -->
+              <div class="form-group">
+                <label class="form-label" for="s-field-password">Password <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔒</span>
+                  <input type="password" id="s-field-password" name="password" class="form-input" placeholder="Min. 8 chars" required />
+                  <button type="button" class="input-toggle" onclick="togglePw('s-field-password',this)">👁</button>
+                </div>
+                <div class="pw-strength" id="s-pw-strength" style="background:var(--border);"></div>
+                <span class="form-error" id="s-err-password"></span>
+              </div>
+              <!-- Confirm Password -->
+              <div class="form-group">
+                <label class="form-label" for="s-field-confirmPassword">Confirm Password <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔑</span>
+                  <input type="password" id="s-field-confirmPassword" name="confirmPassword" class="form-input" placeholder="Repeat password" required />
+                  <button type="button" class="input-toggle" onclick="togglePw('s-field-confirmPassword',this)">👁</button>
+                </div>
+                <span class="form-error" id="s-err-confirmPassword"></span>
+              </div>
+            </div>
+
+            <!-- Terms -->
+            <div style="display:flex;gap:.65rem;align-items:flex-start;background:var(--bg-secondary);border-radius:.5rem;padding:.75rem;">
+              <input type="checkbox" id="s-terms" style="accent-color:var(--primary);margin-top:.15rem;flex-shrink:0;" />
+              <label for="s-terms" style="font-size:.82rem;color:var(--text-muted);cursor:pointer;line-height:1.5;">
+                I agree to the <a href="#" class="text-primary">Terms of Service</a> and <a href="#" class="text-primary">Privacy Policy</a>. My academic data will be used for performance prediction.
+              </label>
+            </div>
+            <span class="form-error" id="s-err-terms"></span>
+
+            <button type="submit" class="btn btn-primary btn-full btn-lg" id="studentRegBtn">
+              🎓 Create Student Account
+            </button>
+          </form>
+
+          <div class="auth-footer-text">
+            Already registered? <a href="student-login.html">Login here</a>
+          </div>
+        </div><!-- /panel-student -->
+
+
+        <!-- ══ FACULTY FORM ═════════════════════════════════ -->
+        <div id="panel-faculty" class="tab-panel">
+          <h2 class="auth-form-title" style="font-size:1.3rem;">Create Faculty Account</h2>
+          <p class="auth-form-subtitle">Faculty accounts require admin approval before first login.</p>
+
+          <form class="auth-form" id="facultyRegForm" novalidate>
+
+            <div class="grid-half">
+              <!-- Full Name -->
+              <div class="form-group">
+                <label class="form-label" for="f-field-name">Full Name <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">👤</span>
+                  <input type="text" id="f-field-name" name="name" class="form-input" placeholder="Dr. / Prof. Full Name" required />
+                </div>
+                <span class="form-error" id="f-err-name"></span>
+              </div>
+              <!-- Faculty ID -->
+              <div class="form-group">
+                <label class="form-label" for="f-field-facultyId">Faculty ID <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🪪</span>
+                  <input type="text" id="f-field-facultyId" name="facultyId" class="form-input" placeholder="e.g. FAC001" required />
+                </div>
+                <span class="form-error" id="f-err-facultyId"></span>
+              </div>
+            </div>
+
+            <!-- Department -->
+            <div class="form-group">
+              <label class="form-label" for="f-field-department">Department</label>
+              <div class="input-wrapper">
+                <span class="input-icon">🏛️</span>
+                <select id="f-field-department" name="department" class="form-select" style="padding-left:2.75rem;">
+                  <option value="">Select your department</option>
+                  <option>Computer Science &amp; Engineering</option>
+                  <option>Electronics &amp; Communication Engineering</option>
+                  <option>Mechanical Engineering</option>
+                  <option>Civil Engineering</option>
+                  <option>Electrical &amp; Electronics Engineering</option>
+                  <option>Information Technology</option>
+                  <option>AI &amp; Data Science</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- College Email -->
+            <div class="form-group">
+              <label class="form-label" for="f-field-email">College Email <span style="color:var(--danger)">*</span></label>
+              <div class="input-wrapper">
+                <span class="input-icon">📧</span>
+                <input type="email" id="f-field-email" name="email" class="form-input" placeholder="faculty@college.edu" required />
+              </div>
+              <span class="form-error" id="f-err-email"></span>
+            </div>
+
+            <div class="grid-half">
+              <div class="form-group">
+                <label class="form-label" for="f-field-password">Password <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔒</span>
+                  <input type="password" id="f-field-password" name="password" class="form-input" placeholder="Min. 8 chars" required />
+                  <button type="button" class="input-toggle" onclick="togglePw('f-field-password',this)">👁</button>
+                </div>
+                <div class="pw-strength" id="f-pw-strength" style="background:var(--border);"></div>
+                <span class="form-error" id="f-err-password"></span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-field-confirmPassword">Confirm Password <span style="color:var(--danger)">*</span></label>
+                <div class="input-wrapper">
+                  <span class="input-icon">🔑</span>
+                  <input type="password" id="f-field-confirmPassword" name="confirmPassword" class="form-input" placeholder="Repeat password" required />
+                  <button type="button" class="input-toggle" onclick="togglePw('f-field-confirmPassword',this)">👁</button>
+                </div>
+                <span class="form-error" id="f-err-confirmPassword"></span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-full btn-lg" id="facultyRegBtn"
+              style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:.9rem 2rem;border-radius:.75rem;font-size:1rem;font-weight:600;border:none;box-shadow:0 4px 14px rgba(16,185,129,.35);">
+              👨‍🏫 Create Faculty Account
+            </button>
+          </form>
+
+          <div class="auth-footer-text">
+            Already registered? <a href="faculty-login.html">Login here</a>
+          </div>
+        </div><!-- /panel-faculty -->
+
+        <div class="auth-footer-text" style="margin-top:.75rem;">
+          <a href="index.html" style="color:var(--text-muted);">← Back to Home</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/script.js"></script>
+  <script>
+    // If already logged in, skip register
+    (function () {
+      const u = Auth.getCurrentUser();
+      if (u) window.location.replace(u.role + '-dashboard.html');
+
+      // Pre-select tab from URL param ?role=faculty
+      const params = new URLSearchParams(location.search);
+      if (params.get('role') === 'faculty') switchTab('faculty');
+    })();
+
+    function switchTab(role) {
+      ['student','faculty'].forEach(r => {
+        document.getElementById('tab-' + r).classList.toggle('active', r === role);
+        document.getElementById('panel-' + r).classList.toggle('active', r === role);
+      });
+      document.getElementById('global-error').style.display = 'none';
+    }
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+    }
+
+    function showPwStrength(pw, barId) {
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      let strength = 0;
+      if (pw.length >= 8) strength++;
+      if (/[A-Z]/.test(pw)) strength++;
+      if (/[0-9]/.test(pw)) strength++;
+      if (/[^A-Za-z0-9]/.test(pw)) strength++;
+      const colors = ['','#ef4444','#f59e0b','#3b82f6','#10b981'];
+      const widths  = ['0%','30%','55%','80%','100%'];
+      bar.style.background = colors[strength] || '#e2e8f0';
+      bar.style.width = 'auto';
+      bar.style.height = '4px';
+    }
+
+    // Attach strength bar events
+    ['s','f'].forEach(prefix => {
+      const pw = document.getElementById(prefix + '-field-password');
+      if (pw) pw.addEventListener('input', () => showPwStrength(pw.value, prefix + '-pw-strength'));
+    });
+
+    // Shared error display (prefixed for student/faculty forms)
+    function showFormErrors(prefix, errors) {
+      // Clear all for this prefix
+      document.querySelectorAll(`[id^="${prefix}-err-"]`).forEach(el => { el.textContent = ''; el.style.display = 'none'; });
+      document.querySelectorAll(`[id^="${prefix}-field-"]`).forEach(el => el.classList.remove('error'));
+
+      Object.entries(errors).forEach(([field, msg]) => {
+        const errEl   = document.getElementById(prefix + '-err-' + field);
+        const inputEl = document.getElementById(prefix + '-field-' + field);
+        if (errEl)   { errEl.textContent = msg; errEl.style.display = 'block'; }
+        if (inputEl) { inputEl.classList.add('error'); }
+      });
+    }
+
+    // ── Student Registration ────────────────────────────────
+    document.getElementById('studentRegForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const btn     = document.getElementById('studentRegBtn');
+      const restore = Auth.setLoading(btn, '⏳ Creating account…');
+
+      document.getElementById('global-error').style.display = 'none';
+      showFormErrors('s', {});
+
+      const terms = document.getElementById('s-terms').checked;
+      if (!terms) {
+        showFormErrors('s', { terms: 'You must agree to the Terms of Service.' });
+        restore(); return;
+      }
+
+      setTimeout(() => {
+        const result = Auth.register({
+          role:            'student',
+          name:            document.getElementById('s-field-name').value,
+          studentId:       document.getElementById('s-field-studentId').value,
+          department:      document.getElementById('s-field-department').value,
+          email:           document.getElementById('s-field-email').value,
+          password:        document.getElementById('s-field-password').value,
+          confirmPassword: document.getElementById('s-field-confirmPassword').value,
+        });
+
+        if (result.ok) {
+          Auth.toast('Account created! Redirecting to login…', 'success', 2500);
+          setTimeout(() => Auth.redirectToLogin('student'), 1800);
+        } else {
+          restore();
+          if (result.errors) showFormErrors('s', result.errors);
+          else {
+            const b = document.getElementById('global-error');
+            document.getElementById('global-error-msg').textContent = result.error || 'Registration failed.';
+            b.style.display = 'flex';
+          }
+        }
+      }, 350);
+    });
+
+    // ── Faculty Registration ────────────────────────────────
+    document.getElementById('facultyRegForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const btn     = document.getElementById('facultyRegBtn');
+      const restore = Auth.setLoading(btn, '⏳ Creating account…');
+
+      document.getElementById('global-error').style.display = 'none';
+      showFormErrors('f', {});
+
+      setTimeout(() => {
+        const result = Auth.register({
+          role:            'faculty',
+          name:            document.getElementById('f-field-name').value,
+          facultyId:       document.getElementById('f-field-facultyId').value,
+          department:      document.getElementById('f-field-department').value,
+          email:           document.getElementById('f-field-email').value,
+          password:        document.getElementById('f-field-password').value,
+          confirmPassword: document.getElementById('f-field-confirmPassword').value,
+        });
+
+        if (result.ok) {
+          Auth.toast('Faculty account created! Redirecting to login…', 'success', 2500);
+          setTimeout(() => Auth.redirectToLogin('faculty'), 1800);
+        } else {
+          restore();
+          if (result.errors) showFormErrors('f', result.errors);
+          else {
+            const b = document.getElementById('global-error');
+            document.getElementById('global-error-msg').textContent = result.error || 'Registration failed.';
+            b.style.display = 'flex';
+          }
+        }
+      }, 350);
+    });
+  </script>
+</body>
+</html>

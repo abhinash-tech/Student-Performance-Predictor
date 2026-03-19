@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <script src="js/api.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    const _user = API.requireAuth('admin');
+    if (!_user) document.documentElement.style.display = 'none';
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#7c3aed,#a855f7);">🛡️</div>
+      <div class="sidebar-brand">AI Predictor <small>Admin Control Panel</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">System</div>
+      <a href="#" class="sidebar-item active" onclick="showTab('analytics',this)"><span class="item-icon">📊</span> Analytics</a>
+      <a href="#" class="sidebar-item" onclick="showTab('users',this)"><span class="item-icon">👥</span> User Management</a>
+      <a href="#" class="sidebar-item" onclick="showTab('departments',this)"><span class="item-icon">🏛️</span> Departments</a>
+      <a href="#" class="sidebar-item" onclick="showTab('subjects',this)"><span class="item-icon">📚</span> Subjects</a>
+      <div class="sidebar-label" style="margin-top:.5rem;">Account</div>
+      <a href="#" class="sidebar-item" onclick="API.switchAccount(); return false;"><span class="item-icon">🔄</span> Switch Account</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar red session-avatar-el">??</div>
+        <div>
+          <div class="user-name" id="session-name">Admin</div>
+          <div class="user-role" style="font-size:.72rem;color:var(--text-light);">System Administrator</div>
+        </div>
+      </div>
+      <button onclick="API.logout()" class="btn btn-outline-dark btn-sm btn-full" style="margin-top:.65rem;">🚪 Logout</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="dashboard-main">
+    <header class="dash-header">
+      <div style="display:flex;align-items:center;gap:.75rem;">
+        <button class="mobile-sidebar-btn" aria-label="Toggle navigation">☰</button>
+        <div>
+          <div class="dash-title">Admin Control Panel</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">Logged in as <strong id="session-name-header">Admin</strong> · Full system access</div>
+        </div>
+      </div>
+      <div class="dash-actions">
+        <button id="themeToggleBtn" class="notif-btn" onclick="toggleTheme()" style="font-size:1.1rem;">🌙</button>
+        <button class="notif-btn" onclick="API.toast('System is online and healthy.','success')">🔔</button>
+        <div class="profile-menu-container">
+          <div class="avatar red session-avatar-el">??</div>
+          <div class="profile-dropdown">
+            <div class="profile-header">
+              <div class="avatar red session-avatar-el">??</div>
+              <div class="profile-header-info">
+                <div class="profile-header-name" id="dropdown-name">Admin</div>
+                <div class="profile-header-role" id="dropdown-role">Administrator</div>
+              </div>
+            </div>
+            <div style="padding:0.25rem 1.25rem 0.75rem;">
+              <div style="font-size:0.75rem;color:var(--text-muted);" id="dropdown-email">admin@college.edu</div>
+            </div>
+            <button class="profile-menu-item" onclick="showTab('profile')">
+              <span class="profile-menu-icon" style="background:#fee2e2;color:#b91c1c;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">👤</span> 
+              Admin Profile
+            </button>
+            <button class="profile-menu-item" onclick="showTab('analytics')">
+              <span class="profile-menu-icon" style="background:#e0e7ff;color:#4338ca;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">⚙️</span> 
+              System Settings
+            </button>
+            <button class="profile-menu-item" onclick="showTab('users')">
+              <span class="profile-menu-icon" style="background:#fef3c7;color:#d97706;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">👥</span> 
+              User Management
+            </button>
+            <button class="profile-menu-item danger" onclick="API.logout()">
+              <span class="profile-menu-icon">🚪</span> Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="dash-body">
+
+      <!-- ── ANALYTICS TAB ───────────────────────────────────────────── -->
+      <div id="tab-analytics">
+        <!-- System Stat Cards -->
+        <div class="dash-grid dash-grid-4" style="margin-bottom:1.25rem;">
+          <div class="stat-card animate-fadeup"><div class="stat-icon blue">👥</div><div><div class="stat-value" id="a-students">–</div><div class="stat-label">Total Students</div></div></div>
+          <div class="stat-card animate-fadeup animate-delay-1"><div class="stat-icon green">👨‍🏫</div><div><div class="stat-value" id="a-faculty">–</div><div class="stat-label">Active Faculty</div></div></div>
+          <div class="stat-card animate-fadeup animate-delay-2"><div class="stat-icon red">🚨</div><div><div class="stat-value" id="a-predictions">–</div><div class="stat-label">Total Predictions</div></div></div>
+          <div class="stat-card animate-fadeup animate-delay-3"><div class="stat-icon cyan">🏛️</div><div><div class="stat-value" id="a-depts">–</div><div class="stat-label">Departments</div></div></div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1.25rem;">
+          <div class="chart-wrap">
+            <div class="chart-head"><div class="chart-title">🥧 Risk Distribution</div></div>
+            <canvas id="riskDoughnut" height="220"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-head"><div class="chart-title">🏛️ Department Summary</div></div>
+            <canvas id="deptChart" height="220"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-head" style="margin-bottom:1rem;"><div class="chart-title">🏛️ Department-wise Data</div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+               <thead><tr><th>Department</th><th>Students</th><th>Faculty</th><th>Avg Attendance</th><th>Avg Score</th></tr></thead>
+              <tbody id="deptSummaryBody"><tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── USERS TAB ──────────────────────────────────────────────── -->
+      <div id="tab-users" style="display:none;">
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="chart-head" style="margin-bottom:1.25rem;flex-wrap:wrap;gap:.75rem;">
+            <div class="chart-title">👥 User Management</div>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+              <input type="text" id="userSearch" class="form-input" style="width:180px;padding:.45rem .85rem;" placeholder="🔍 Search…" oninput="loadUsers()" />
+              <select class="form-select" id="userRoleFilter" style="width:130px;padding:.45rem 1.5rem .45rem .75rem;" onchange="loadUsers()">
+                <option value="">All Roles</option>
+                <option value="student">Students</option>
+                <option value="faculty">Faculty</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Add User</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Dept</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="userTableBody"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Add user form -->
+        <div id="addUserForm" style="display:none;" class="card">
+          <div class="chart-head" style="margin-bottom:1.25rem;">
+            <div class="chart-title">➕ Add New User</div>
+            <button class="btn btn-outline-dark btn-sm" onclick="document.getElementById('addUserForm').style.display='none';">✕ Close</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;">
+            <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="newName" class="form-input" style="padding:.65rem 1rem;" placeholder="e.g. Ravi Kumar" /></div>
+            <div class="form-group"><label class="form-label">Email</label><input type="email" id="newEmail" class="form-input" style="padding:.65rem 1rem;" placeholder="user@college.edu" /></div>
+            <div class="form-group"><label class="form-label">Password</label><input type="password" id="newPassword" class="form-input" style="padding:.65rem 1rem;" placeholder="Min 8 chars" /></div>
+            <div class="form-group"><label class="form-label">Role</label>
+              <select class="form-select" id="newRole" style="padding:.65rem 2rem .65rem .75rem;">
+                <option value="student">Student</option><option value="faculty">Faculty</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Roll No / Faculty Code</label><input type="text" id="newCode" class="form-input" style="padding:.65rem 1rem;" placeholder="e.g. CS2021099 or FAC050" /></div>
+            <div class="form-group"><label class="form-label">Department</label>
+              <select class="form-select" id="newDeptId" style="padding:.65rem 2rem .65rem .75rem;">
+                <option value="">Select…</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:.75rem;">
+            <button class="btn btn-primary" onclick="addUser()">➕ Create User</button>
+            <button class="btn btn-outline-dark" onclick="document.getElementById('addUserForm').style.display='none';">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DEPARTMENTS TAB ────────────────────────────────────────── -->
+      <div id="tab-departments" style="display:none;">
+        <div class="card">
+          <div class="chart-head" style="margin-bottom:1rem;">
+            <div class="chart-title">🏛️ Departments</div>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('addDeptForm').style.display=document.getElementById('addDeptForm').style.display==='none'?'':'none';">+ Add Dept</button>
+          </div>
+          <div id="addDeptForm" style="display:none;padding:1rem;border:1px solid var(--border);border-radius:.75rem;margin-bottom:1rem;">
+            <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
+              <div class="form-group" style="flex:1;min-width:180px;"><label class="form-label">Department Name</label><input type="text" id="deptName" class="form-input" style="padding:.65rem 1rem;" placeholder="e.g. Biotechnology" /></div>
+              <div class="form-group"><label class="form-label">Code</label><input type="text" id="deptCode" class="form-input" style="padding:.65rem 1rem;width:100px;" placeholder="BIOTECH" /></div>
+              <button class="btn btn-primary btn-sm" onclick="addDepartment()">+ Create</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Department</th><th>Code</th><th>Students</th><th>Faculty</th></tr></thead>
+              <tbody id="deptTableBody"><tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SUBJECTS TAB ────────────────────────────────────────────── -->
+      <div id="tab-subjects" style="display:none;">
+        <div class="card">
+          <div class="chart-head" style="margin-bottom:1rem;">
+            <div class="chart-title">📚 Subjects</div>
+            <button class="btn btn-primary btn-sm" onclick="document.getElementById('addSubjectForm').style.display=document.getElementById('addSubjectForm').style.display==='none'?'':'none';">+ Add Subject</button>
+          </div>
+          <div id="addSubjectForm" style="display:none;padding:1rem;border:1px solid var(--border);border-radius:.75rem;margin-bottom:1rem;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:.75rem;">
+              <div class="form-group"><label class="form-label">Subject Code</label><input type="text" id="subCode" class="form-input" style="padding:.65rem 1rem;" placeholder="e.g. CS701" /></div>
+              <div class="form-group"><label class="form-label">Subject Name</label><input type="text" id="subName" class="form-input" style="padding:.65rem 1rem;" placeholder="e.g. Machine Learning" /></div>
+              <div class="form-group"><label class="form-label">Semester</label><input type="number" id="subSem" class="form-input" style="padding:.65rem 1rem;" min="1" max="8" placeholder="6" /></div>
+              <div class="form-group"><label class="form-label">Department</label><select class="form-select" id="subDeptId" style="padding:.65rem 2rem .65rem .75rem;"><option value="">Select…</option></select></div>
+              <div class="form-group"><label class="form-label">Credits</label><input type="number" id="subCredits" class="form-input" style="padding:.65rem 1rem;" min="1" max="6" placeholder="3" /></div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addSubject()">+ Create Subject</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Code</th><th>Subject Name</th><th>Dept</th><th>Semester</th><th>Faculty</th><th>Credits</th></tr></thead>
+              <tbody id="subjectTableBody"><tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PROFILE TAB ─────────────────────────────────────────────── -->
+      <div id="tab-profile" style="display:none;">
+        <div class="card" style="max-width:800px;margin:0 auto;">
+          <div class="chart-head" style="margin-bottom:1.25rem;">
+            <div class="chart-title">🛡️ Administrator Profile</div>
+            <span class="badge badge-warning">System Admin</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);">
+            <div class="avatar red" style="width:80px;height:80px;font-size:2rem;flex-shrink:0;" id="profile-avatar-large">AD</div>
+            <div>
+              <div style="font-size:1.5rem;font-weight:800;color:var(--text);margin-bottom:0.25rem;" id="profile-name">Administrator</div>
+              <div style="color:var(--text-muted);font-size:0.9rem;" id="profile-email">admin@college.edu</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">System Privileges</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;color:var(--danger);">Full Access</div></div>
+            <div class="stat-card" style="padding:1rem;"><div class="stat-label">Account Status</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;color:var(--success);">Active</div></div>
+            <div class="stat-card" style="padding:1rem;grid-column:1 / span 2;"><div class="stat-label">Security Notice</div><div class="stat-value" style="font-size:.9rem;margin-top:0.25rem;color:var(--text-muted);">As a system admin, you have access to sensitive records. Ensure your session remains secure and logout when inactive.</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+let doughnutChart = null;
+let deptBarChart  = null;
+
+// ── Init ──────────────────────────────────────────────────────
+(function init() {
+  API.populateUserInfo();
+  const u = API.getSession();
+  if (u) {
+    const h = document.getElementById('session-name-header');
+    if (h) h.textContent = u.name || 'Admin';
+
+    // Profile Dropdown bindings
+    const dName = document.getElementById('dropdown-name');
+    if(dName) dName.textContent = u.name || 'Admin';
+    const dEmail = document.getElementById('dropdown-email');
+    if(dEmail) dEmail.textContent = u.email;
+
+    // Profile Page Bindings
+    const pName = document.getElementById('profile-name');
+    if(pName) pName.textContent = u.name || 'Admin';
+    const pEmail = document.getElementById('profile-email');
+    if(pEmail) pEmail.textContent = u.email;
+    const pAvLg = document.getElementById('profile-avatar-large');
+    if(pAvLg) pAvLg.textContent = (u.name||'AD').substring(0,2).toUpperCase();
+  }
+  loadAnalytics();
+})();
+
+// ── Tab switching ─────────────────────────────────────────────
+function showTab(name, el) {
+  ['analytics','users','departments','subjects','profile'].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t === name ? '' : 'none';
+  });
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  if (name === 'users')       loadUsers();
+  if (name === 'departments') loadDepts();
+  if (name === 'subjects')    loadSubjects();
+}
+
+// ── Analytics ─────────────────────────────────────────────────
+async function loadAnalytics() {
+  const data = await API.get('/admin/analytics');
+  if (!data?.ok) { API.toast(data?.error || 'Failed to load analytics.', 'error'); return; }
+
+  document.getElementById('a-students').textContent   = data.totals.total_students || 0;
+  document.getElementById('a-faculty').textContent    = data.totals.total_faculty || 0;
+  document.getElementById('a-predictions').textContent= data.totals.total_predictions || 0;
+  document.getElementById('a-depts').textContent      = data.totals.total_depts || 0;
+
+  // Risk doughnut
+  const riskMap = {};
+  data.riskDist.forEach(r => riskMap[r.risk_level] = r.count);
+  const totalRiskCount = Object.values(riskMap).reduce((a,b)=>a+b, 0);
+
+  if (doughnutChart) doughnutChart.destroy();
+  if (totalRiskCount === 0) {
+    document.getElementById('riskDoughnut').style.display = 'none';
+    const chartWrap = document.getElementById('riskDoughnut').parentElement;
+    let fallback = chartWrap.querySelector('.empty-state');
+    if (!fallback) {
+      fallback = document.createElement('div');
+      fallback.className = 'empty-state';
+      fallback.style.padding = '3rem 1rem';
+      fallback.style.textAlign = 'center';
+      fallback.style.color = 'var(--text-muted)';
+      fallback.textContent = 'No predictions generated yet.';
+      chartWrap.appendChild(fallback);
+    }
+  } else {
+    document.getElementById('riskDoughnut').style.display = 'block';
+    const fallback = document.getElementById('riskDoughnut').parentElement.querySelector('.empty-state');
+    if (fallback) fallback.remove();
+    doughnutChart = new Chart(document.getElementById('riskDoughnut'), {
+      type: 'doughnut',
+      data: {
+        labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+        datasets: [{ data: [riskMap['High Risk']||0, riskMap['Medium Risk']||0, riskMap['Low Risk']||0], backgroundColor: ['#ef4444','#f59e0b','#10b981'], borderWidth: 0 }]
+      },
+      options: { responsive: true, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+
+  // Dept bar
+  if (deptBarChart) deptBarChart.destroy();
+  if (data.deptSummary.length === 0) {
+    document.getElementById('deptChart').style.display = 'none';
+    const chartWrap = document.getElementById('deptChart').parentElement;
+    let fallback = chartWrap.querySelector('.empty-state');
+    if (!fallback) {
+      fallback = document.createElement('div');
+      fallback.className = 'empty-state';
+      fallback.style.padding = '3rem 1rem';
+      fallback.style.textAlign = 'center';
+      fallback.style.color = 'var(--text-muted)';
+      fallback.textContent = 'No department records available.';
+      chartWrap.appendChild(fallback);
+    }
+  } else {
+    document.getElementById('deptChart').style.display = 'block';
+    const fallback = document.getElementById('deptChart').parentElement.querySelector('.empty-state');
+    if (fallback) fallback.remove();
+    deptBarChart = new Chart(document.getElementById('deptChart'), {
+      type: 'bar',
+      data: {
+        labels: data.deptSummary.map(d => d.code),
+        datasets: [
+          { label: 'Students', data: data.deptSummary.map(d => d.students), backgroundColor: 'rgba(37,99,235,.7)', borderRadius: 6 },
+          { label: 'Faculty',  data: data.deptSummary.map(d => d.faculty),  backgroundColor: 'rgba(16,185,129,.7)', borderRadius: 6 },
+        ]
+      },
+      options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' } }, x: { grid: { display:false } } } }
+    });
+  }
+
+  // Dept table
+  if (data.deptSummary.length === 0) {
+     document.getElementById('deptSummaryBody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--text-muted);">No departments initialized.</td></tr>';
+  } else {
+    document.getElementById('deptSummaryBody').innerHTML = data.deptSummary.map(d => `
+      <tr><td>${d.dept}</td><td>${d.students}</td><td>${d.faculty}</td><td>${d.avg_att ? d.avg_att+'%' : '–'}</td><td>${d.avg_score ? d.avg_score + ' / 100' : '–'}</td></tr>`).join('');
+  }
+}
+
+// ── Users ─────────────────────────────────────────────────────
+async function loadUsers() {
+  const search = document.getElementById('userSearch')?.value || '';
+  const role   = document.getElementById('userRoleFilter')?.value || '';
+  const p = new URLSearchParams();
+  if (search) p.append('search', search);
+  if (role)   p.append('role', role);
+
+  const data = await API.get(`/admin/users?${p.toString()}`);
+  if (!data?.ok) return;
+
+  if (data.users.length === 0) {
+    document.getElementById('userTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">Student record not found.</td></tr>';
+    return;
+  }
+
+  const roleBadge = { student:'badge-info', faculty:'badge-success', admin:'badge-warning' };
+  document.getElementById('userTableBody').innerHTML = data.users.map(u => `
+    <tr>
+      <td style="font-weight:600;">${u.name}</td>
+      <td style="font-size:.82rem;">${u.email}</td>
+      <td><span class="badge ${roleBadge[u.role] || 'badge-neutral'}">${u.role}</span></td>
+      <td>${u.dept_name || '–'}</td>
+      <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td style="display:flex;gap:.35rem;">
+        <button class="action-btn edit" onclick="toggleUser(${u.id}, ${u.is_active})">${u.is_active ? 'Disable' : 'Enable'}</button>
+        <button class="action-btn del"  onclick="deleteUser(${u.id})">Delete</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function toggleUser(id, currentStatus) {
+  const data = await API.put(`/admin/users/${id}`, { is_active: !currentStatus });
+  if (data?.ok) { API.toast('User status updated.','success'); loadUsers(); }
+  else API.toast(data?.error || 'Failed.', 'error');
+}
+
+async function deleteUser(id) {
+  if (!confirm('Deactivate this user?')) return;
+  const data = await API.delete(`/admin/users/${id}`);
+  if (data?.ok) { API.toast('User deactivated.','warning'); loadUsers(); }
+}
+
+async function openAddUser() {
+  document.getElementById('addUserForm').style.display = '';
+  // Load depts for dropdown
+  const data = await API.get('/admin/departments');
+  if (data?.ok) {
+    const opts = data.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    document.getElementById('newDeptId').innerHTML = `<option value="">Select…</option>` + opts;
+  }
+}
+
+async function addUser() {
+  const payload = {
+    name:    document.getElementById('newName').value.trim(),
+    email:   document.getElementById('newEmail').value.trim(),
+    password:document.getElementById('newPassword').value,
+    role:    document.getElementById('newRole').value,
+    code:    document.getElementById('newCode').value.trim(),
+    deptId:  parseInt(document.getElementById('newDeptId').value) || 1,
+  };
+  const data = await API.post('/admin/users', payload);
+  if (data?.ok) {
+    API.toast('User created successfully!', 'success');
+    document.getElementById('addUserForm').style.display = 'none';
+    loadUsers();
+  } else {
+    API.toast(data?.error || 'Failed to create user.', 'error');
+  }
+}
+
+// ── Departments ───────────────────────────────────────────────
+async function loadDepts() {
+  const data = await API.get('/admin/departments');
+  if (!data?.ok) return;
+
+  if (data.departments.length === 0) {
+    document.getElementById('deptTableBody').innerHTML = '<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">No departments initialized.</td></tr>';
+  } else {
+    document.getElementById('deptTableBody').innerHTML = data.departments.map(d => `
+      <tr><td><strong>${d.name}</strong></td><td>${d.code}</td><td>${d.student_count}</td><td>${d.faculty_count}</td></tr>`).join('');
+  }
+}
+
+async function addDepartment() {
+  const name = document.getElementById('deptName').value.trim();
+  const code = document.getElementById('deptCode').value.trim().toUpperCase();
+  if (!name || !code) { API.toast('Name and code are required.','error'); return; }
+  const data = await API.post('/admin/departments', { name, code });
+  if (data?.ok) { API.toast('Department created!','success'); loadDepts(); document.getElementById('deptName').value=''; document.getElementById('deptCode').value=''; }
+  else API.toast(data?.error || 'Failed.', 'error');
+}
+
+// ── Subjects ──────────────────────────────────────────────────
+async function loadSubjects() {
+  const data = await API.get('/admin/subjects');
+  if (!data?.ok) return;
+  document.getElementById('subjectTableBody').innerHTML = data.subjects.map(s => `
+    <tr>
+      <td><code>${s.code}</code></td>
+      <td>${s.name}</td>
+      <td>${s.dept_name || '–'}</td>
+      <td>Sem ${s.semester}</td>
+      <td>${s.faculty_name || '–'}</td>
+      <td>${s.credits}</td>
+    </tr>`).join('');
+
+  // Populate dept dropdown in add form
+  const deptData = await API.get('/admin/departments');
+  if (deptData?.ok) {
+    const opts = deptData.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    document.getElementById('subDeptId').innerHTML = `<option value="">Select…</option>` + opts;
+  }
+}
+
+async function addSubject() {
+  const payload = {
+    code:    document.getElementById('subCode').value.trim().toUpperCase(),
+    name:    document.getElementById('subName').value.trim(),
+    semester:parseInt(document.getElementById('subSem').value),
+    deptId:  parseInt(document.getElementById('subDeptId').value),
+    credits: parseInt(document.getElementById('subCredits').value) || 3,
+  };
+  if (!payload.code || !payload.name || !payload.deptId) { API.toast('Code, name and department are required.','error'); return; }
+  const data = await API.post('/admin/subjects', payload);
+  if (data?.ok) { API.toast('Subject created!','success'); loadSubjects(); }
+  else API.toast(data?.error || 'Failed.', 'error');
+}
+
+window.addEventListener('themeChanged', () => {
+  if (typeof doughnutChart !== 'undefined' && doughnutChart) doughnutChart.update();
+  if (typeof deptBarChart !== 'undefined' && deptBarChart) deptBarChart.update();
+});
+</script>
+<script src="js/script.js"></script>
+</body>
+</html>

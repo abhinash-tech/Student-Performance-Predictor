@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faculty Login — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/api.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const u = API.getSession();
+      if (u && u.role === 'faculty') location.href = 'faculty-dashboard.html';
+    });
+  </script>
+</head>
+<body>
+<div class="auth-page">
+  <nav class="auth-nav">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#059669,#10b981);">🏫</div>
+      <span>AI Performance Predictor <span>Faculty Portal</span></span>
+    </a>
+    <a href="index.html" class="btn btn-outline-dark btn-sm">← Back to Home</a>
+  </nav>
+
+  <div class="auth-body">
+    <div class="auth-wrapper">
+      <div class="auth-panel-left" style="background:linear-gradient(135deg,#065f46 0%,#059669 50%,#0d9488 100%);">
+        <div class="auth-logo">🏫</div>
+        <h2 class="auth-panel-title">Faculty Academic Portal</h2>
+        <p class="auth-panel-desc">Monitor student performance, enter academic records, and receive early warning alerts for at-risk students.</p>
+        <div class="auth-features">
+          <div class="auth-feature"><span class="check">✅</span> Enter &amp; Update Academic Data</div>
+          <div class="auth-feature"><span class="check">✅</span> AI-Powered Risk Monitoring</div>
+          <div class="auth-feature"><span class="check">✅</span> Early Warning Alerts</div>
+          <div class="auth-feature"><span class="check">✅</span> Class Performance Analytics</div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-form-title">Faculty Sign In 👨‍🏫</div>
+        <div class="auth-form-subtitle">Sign in with your institutional email address</div>
+
+        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:.5rem;padding:.75rem 1rem;font-size:.85rem;margin-bottom:1rem;font-weight:500;"></div>
+
+        <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label" for="email">College Email Address</label>
+            <div class="input-wrapper">
+              <span class="input-icon">✉️</span>
+              <input type="email" id="email" class="form-input" placeholder="faculty@college.edu" autocomplete="email" required />
+            </div>
+            <span class="form-error" id="err-email"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="input-toggle" onclick="togglePwd(this)">👁️</button>
+            </div>
+            <span class="form-error" id="err-password"></span>
+          </div>
+
+          <button type="submit" id="loginBtn" class="btn btn-full" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-weight:700;padding:.75rem 1.5rem;border-radius:.75rem;box-shadow:0 4px 14px rgba(5,150,105,.35);">🔐 Sign In to Faculty Dashboard</button>
+        </form>
+
+        <div class="auth-footer-text">
+          New faculty member? <a href="register.html?role=faculty">Register here</a>
+        </div>
+        <div class="auth-footer-text" style="margin-top:.5rem;">
+          Admin? <a href="admin-login.html">Admin Login →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePwd(btn) {
+    const input = document.getElementById('password');
+    if (input.type === 'password') { input.type='text'; btn.textContent='🙈'; }
+    else { input.type='password'; btn.textContent='👁️'; }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const globalEl = document.getElementById('global-error');
+
+    document.querySelectorAll('.form-error').forEach(el => { el.textContent=''; el.classList.remove('show'); });
+    document.querySelectorAll('.form-input').forEach(el => el.classList.remove('error'));
+    globalEl.style.display = 'none';
+
+    let data;
+    API.setLoading('loginBtn', true, 'Signing in…');
+    try {
+      data = await API.login({ email, password, role: 'faculty' });
+    } finally {
+      API.setLoading('loginBtn', false);
+    }
+
+    if (!data) {
+      globalEl.textContent = '⚠️ Could not reach the server. Make sure http://localhost:5000 is running.';
+      globalEl.style.display = 'block';
+      return;
+    }
+    if (data.ok) {
+      API.toast('Welcome! Redirecting to Faculty Dashboard…', 'success');
+      setTimeout(() => { location.href = location.protocol === 'file:' ? 'faculty-dashboard.html' : '/faculty-dashboard.html'; }, 800);
+    } else {
+      if (data.errors) API.showErrors(data.errors);
+      else { globalEl.textContent = data.error || 'Login failed.'; globalEl.style.display='block'; }
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Login — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/api.js"></script>
+  <script>
+    // If already logged in as student, go straight to dashboard
+    window.addEventListener('DOMContentLoaded', () => {
+      const u = API.getSession();
+      if (u && u.role === 'student') location.href = 'student-dashboard.html';
+    });
+  </script>
+</head>
+<body>
+<div class="auth-page">
+  <nav class="auth-nav">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🎓</div>
+      <span>AI Performance Predictor <span>Student Portal</span></span>
+    </a>
+    <a href="index.html" class="btn btn-outline-dark btn-sm">← Back to Home</a>
+  </nav>
+
+  <div class="auth-body">
+    <div class="auth-wrapper">
+      <!-- Left decorative panel -->
+      <div class="auth-panel-left">
+        <div class="auth-logo">🎓</div>
+        <h2 class="auth-panel-title">Student Academic Portal</h2>
+        <p class="auth-panel-desc">Access your real-time academic performance, AI predictions, and personalized improvement insights.</p>
+        <div class="auth-features">
+          <div class="auth-feature"><span class="check">✅</span> Live AI Risk Classification</div>
+          <div class="auth-feature"><span class="check">✅</span> Subject-wise Performance Insights</div>
+          <div class="auth-feature"><span class="check">✅</span> Personalized Improvement Tips</div>
+          <div class="auth-feature"><span class="check">✅</span> Attendance &amp; Marks Tracking</div>
+        </div>
+      </div>
+
+      <!-- Right form panel -->
+      <div class="auth-panel">
+        <div class="auth-form-title">Welcome Back 👋</div>
+        <div class="auth-form-subtitle">Sign in with your Roll Number</div>
+
+        <!-- Global error -->
+        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:.5rem;padding:.75rem 1rem;font-size:.85rem;margin-bottom:1rem;font-weight:500;"></div>
+
+        <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label" for="username">Roll Number</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🎓</span>
+              <input type="text" id="username" class="form-input" placeholder="e.g. Q01" autocomplete="username" required />
+            </div>
+            <span class="form-error" id="err-username"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="password" class="form-input" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="input-toggle" onclick="togglePwd('password',this)">👁️</button>
+            </div>
+            <span class="form-error" id="err-password"></span>
+          </div>
+
+          <div class="remember-row">
+            <label class="remember-label">
+              <input type="checkbox" id="remember" /> Remember me
+            </label>
+            <a href="#" style="font-size:.82rem;color:var(--primary);font-weight:600;">Forgot Password?</a>
+          </div>
+
+          <button type="submit" id="loginBtn" class="btn btn-primary btn-full">🔐 Sign In to Dashboard</button>
+        </form>
+
+        <div class="auth-footer-text">
+          Don't have an account? <a href="register.html?role=student">Register here</a>
+        </div>
+        <div class="auth-footer-text" style="margin-top:.5rem;">
+          Are you faculty? <a href="faculty-login.html">Faculty Login →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePwd(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+    else { input.type = 'password'; btn.textContent = '👁️'; }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const globalEl = document.getElementById('global-error');
+
+    // Clear previous errors
+    document.querySelectorAll('.form-error').forEach(el => { el.textContent=''; el.classList.remove('show'); });
+    document.querySelectorAll('.form-input').forEach(el => el.classList.remove('error'));
+    globalEl.style.display = 'none';
+
+    API.setLoading('loginBtn', true, 'Signing in…');
+
+    let data;
+    try {
+      data = await API.login({ username, password, role: 'student' });
+    } finally {
+      API.setLoading('loginBtn', false);
+    }
+
+    if (!data) {
+      globalEl.textContent = '⚠️ Could not reach the server. Make sure the server is running on http://localhost:5000';
+      globalEl.style.display = 'block';
+      return;
+    }
+
+    if (data.ok) {
+      API.toast('Login successful! Redirecting to your dashboard…', 'success');
+      setTimeout(() => { location.href = location.protocol === 'file:' ? 'student-dashboard.html' : '/student-dashboard.html'; }, 800);
+    } else {
+      if (data.errors) {
+        API.showErrors(data.errors);
+      } else {
+        globalEl.textContent = data.error || 'Login failed. Please try again.';
+        globalEl.style.display = 'block';
+      }
+    }
+  }
+</script>
+</body>
+</html>

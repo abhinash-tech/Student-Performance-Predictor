@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <!-- API client first so requireAuth fires synchronously before user sees content -->
+  <script src="js/api.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    const _user = API.requireAuth('student');
+    if (!_user) document.documentElement.style.display = 'none';
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-icon">🎓</div>
+      <div class="sidebar-brand">AI Predictor <small>Student Portal</small></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Main Menu</div>
+      <a href="#" class="sidebar-item active" onclick="showSection('overview',this)"><span class="item-icon">🏠</span> Overview</a>
+      <a href="#" class="sidebar-item" onclick="showSection('subjects',this)"><span class="item-icon">📚</span> Subjects</a>
+      <a href="#" class="sidebar-item" onclick="showSection('prediction',this)"><span class="item-icon">🤖</span> AI Prediction <span class="item-badge">!</span></a>
+      <a href="#" class="sidebar-item" onclick="showSection('suggestions',this)"><span class="item-icon">💡</span> Suggestions</a>
+      <div class="sidebar-label" style="margin-top:.5rem;">Account</div>
+      <a href="#" class="sidebar-item" onclick="API.switchAccount(); return false;"><span class="item-icon">🔄</span> Switch Account</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar blue session-avatar-el">??</div>
+        <div>
+          <div class="user-name" id="session-name">Loading…</div>
+          <div class="user-role" id="session-id" style="font-size:.72rem;color:var(--text-light);"></div>
+        </div>
+      </div>
+      <button onclick="API.logout()" class="btn btn-outline-dark btn-sm btn-full" style="margin-top:.65rem;">🚪 Logout</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <main class="dashboard-main">
+    <!-- Header -->
+    <header class="dash-header">
+      <div style="display:flex;align-items:center;gap:.75rem;">
+        <button class="mobile-sidebar-btn" aria-label="Toggle navigation">☰</button>
+        <div>
+          <div class="dash-title">Welcome back, <span id="session-name-header">Student</span> 👋</div>
+          <div style="font-size:.75rem;color:var(--text-muted);" id="session-dept">Academic Dashboard · 2024–25</div>
+        </div>
+      </div>
+      <div class="dash-actions">
+        <button id="themeToggleBtn" class="notif-btn" onclick="toggleTheme()" style="font-size:1.1rem;">🌙</button>
+        <button class="btn btn-outline-dark btn-sm" id="refreshBtn" onclick="loadDashboard()">🔄 Refresh</button>
+        <button class="notif-btn" onclick="API.toast('Dashboard data is live from the database.','info')">🔔</button>
+        
+        <div class="profile-menu-container">
+          <div class="avatar blue session-avatar-el">??</div>
+          <div class="profile-dropdown">
+            <div class="profile-header">
+              <div class="avatar blue session-avatar-el">??</div>
+              <div class="profile-header-info">
+                <div class="profile-header-name" id="dropdown-name">Loading...</div>
+                <div class="profile-header-role" id="dropdown-role">Student</div>
+              </div>
+            </div>
+            <div style="padding:0.25rem 1.25rem 0.75rem;">
+              <div style="font-size:0.75rem;color:var(--text-muted);" id="dropdown-email">user@college.edu</div>
+            </div>
+            <button class="profile-menu-item" onclick="showSection('profile')">
+              <span class="profile-menu-icon" style="background:var(--primary-100);color:var(--primary);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">👤</span> 
+              View Profile
+            </button>
+            <button class="profile-menu-item" onclick="showSection('overview')">
+              <span class="profile-menu-icon" style="background:#fef3c7;color:#d97706;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">📊</span> 
+              Academic Summary
+            </button>
+            <button class="profile-menu-item" onclick="API.toast('Settings coming soon','info')">
+              <span class="profile-menu-icon" style="background:#f3f4f6;color:#4b5563;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">⚙️</span> 
+              Settings
+            </button>
+            <button class="profile-menu-item danger" onclick="API.logout()">
+              <span class="profile-menu-icon">🚪</span> Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="dash-body">
+      <!-- Loading overlay -->
+      <div id="loadingOverlay" style="text-align:center;padding:4rem;font-size:1.1rem;color:var(--text-muted);">
+        ⏳ Loading your academic data…
+      </div>
+
+      <!-- OVERVIEW SECTION -->
+      <div id="sec-overview" class="dashboard-section" style="display:none;">
+        <!-- Stat cards -->
+        <div class="dash-grid dash-grid-4 mb-4" style="margin-bottom:1.25rem;">
+          <div class="stat-card animate-fadeup">
+            <div class="stat-icon blue">📅</div>
+            <div>
+              <div class="stat-value" id="stat-att">–</div>
+              <div class="stat-label">Attendance Rate</div>
+              <div class="stat-change" id="stat-att-status">Loading…</div>
+            </div>
+          </div>
+          <div class="stat-card animate-fadeup animate-delay-1">
+            <div class="stat-icon green">📊</div>
+            <div>
+              <div class="stat-value" id="stat-marks">–</div>
+              <div class="stat-label">Overall Average Marks</div>
+              <div class="stat-change up">Calculated from IAs</div>
+            </div>
+          </div>
+          <div class="stat-card animate-fadeup animate-delay-2">
+            <div class="stat-icon amber">📝</div>
+            <div>
+              <div class="stat-value" id="stat-asgn">–</div>
+              <div class="stat-label">Assignment Completion</div>
+              <div class="stat-change" id="stat-asgn-status">Loading…</div>
+            </div>
+          </div>
+          <div class="stat-card animate-fadeup animate-delay-3">
+            <div class="stat-icon cyan">🔬</div>
+            <div>
+              <div class="stat-value" id="stat-lab">–</div>
+              <div class="stat-label">Lab Performance</div>
+              <div class="stat-change up">Average across subjects</div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /sec-overview -->
+
+      <!-- SUBJECTS SECTION -->
+      <div id="sec-subjects" class="dashboard-section" style="display:none;">
+        <div class="grid-2" style="margin-bottom:1.25rem;">
+          <!-- Marks chart -->
+          <div class="chart-wrap">
+            <div class="chart-head">
+              <div class="chart-title">📈 Marks Progression (MID-1 vs MID-2)</div>
+              <span class="badge badge-info" id="semester-badge">Semester –</span>
+            </div>
+            <canvas id="marksChart" class="chart-canvas" height="220"></canvas>
+          </div>
+        </div>
+
+        <!-- Subject Table -->
+        <div class="card" style="margin-bottom:1.25rem;">
+          <div class="chart-head" style="margin-bottom:1rem;">
+            <div class="chart-title">📚 Subject-wise Performance</div>
+            <span class="badge badge-neutral" id="subject-sem-badge">Semester –</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Subject</th><th>MID-1</th><th>MID-2</th><th>Total</th><th>Attendance</th><th>Status</th></tr>
+              </thead>
+              <tbody id="subjectTableBody">
+                <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">Loading subjects…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /sec-subjects -->
+
+      <!-- AI PREDICTION SECTION -->
+      <div id="sec-prediction" class="dashboard-section" style="display:none;">
+        <div class="card" style="max-width:600px; margin:0 auto 1.25rem auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+            <div style="font-size:1rem;font-weight:700;color:var(--text);">🤖 AI Risk Classification</div>
+            <span class="badge badge-info">Latest</span>
+          </div>
+          <div id="riskBox" class="prediction-box medium-risk" style="margin-bottom:1.25rem;text-align:center;padding:1.5rem;background:var(--bg-secondary);border-radius:.75rem;">
+            <div class="prediction-icon" style="font-size:2rem;">⏳</div>
+            <div class="prediction-label" style="font-size:.8rem;color:var(--text-muted);margin:.5rem 0 .25rem;">Loading prediction…</div>
+            <div class="prediction-risk" id="riskLevel" style="font-size:1.5rem;font-weight:800;"></div>
+            <div class="prediction-confidence" id="riskConfidence" style="font-size:.8rem;color:var(--text-muted);margin-top:.3rem;"></div>
+          </div>
+          <div id="riskInsight" style="font-size:.9rem;color:var(--text-muted);line-height:1.6;margin-bottom:1.5rem;text-align:center;"></div>
+          <button class="btn btn-outline-dark btn-sm btn-full" onclick="refreshPrediction()" style="padding:0.75rem;">🔄 Re-run AI Prediction with Latest Data</button>
+        </div>
+      </div><!-- /sec-prediction -->
+
+      <!-- SUGGESTIONS SECTION -->
+      <div id="sec-suggestions" class="dashboard-section" style="display:none;">
+        <div class="card">
+          <div class="chart-head" style="margin-bottom:1rem;">
+            <div class="chart-title">💡 AI Improvement Suggestions</div>
+            <span class="badge badge-warning" id="suggCount">0 Active</span>
+          </div>
+          <div id="suggestionsContainer" style="display:flex;flex-direction:column;gap:.75rem;">
+            <div style="text-align:center;color:var(--text-muted);padding:1rem;">Loading suggestions…</div>
+          </div>
+        </div>
+      </div><!-- /sec-suggestions -->
+
+      <!-- PROFILE SECTION -->
+      <div id="sec-profile" class="dashboard-section" style="display:none;">
+        <div class="grid-2" style="margin-bottom:1.25rem;">
+          <!-- Profile Details Card -->
+          <div class="card">
+            <div class="chart-head" style="margin-bottom:1.25rem;">
+              <div class="chart-title">👤 Student Profile</div>
+              <span class="badge badge-info">Active</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);">
+              <div class="avatar blue" style="width:80px;height:80px;font-size:2rem;flex-shrink:0;" id="profile-avatar-large">??</div>
+              <div>
+                <div style="font-size:1.5rem;font-weight:800;color:var(--text);margin-bottom:0.25rem;" id="profile-name">Student Name</div>
+                <div style="color:var(--text-muted);font-size:0.9rem;" id="profile-email">student@college.edu</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+              <div class="stat-card" style="padding:1rem;"><div class="stat-label">Roll Number</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-roll">Loading...</div></div>
+              <div class="stat-card" style="padding:1rem;"><div class="stat-label">Department</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-dept">Loading...</div></div>
+              <div class="stat-card" style="padding:1rem;"><div class="stat-label">Semester</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;" id="profile-sem">Loading...</div></div>
+              <div class="stat-card" style="padding:1rem;"><div class="stat-label">Target Degree</div><div class="stat-value" style="font-size:1.1rem;margin-top:0.25rem;">B.Tech</div></div>
+            </div>
+          </div>
+
+          <!-- Academic Summary Snapshot -->
+          <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+            <div class="chart-title" style="margin-bottom:2rem;align-self:flex-start;">🎓 Academic Standing</div>
+            
+            <div class="attendance-circle" style="width:160px;height:160px;margin-bottom:1.5rem;">
+              <svg viewBox="0 0 100 100"><circle class="circle-bg" cx="50" cy="50" r="45"></circle><circle class="circle-fill" cx="50" cy="50" r="45" id="profile-att-ring" style="stroke-dashoffset: 283;"></circle></svg>
+              <div class="attendance-inner">
+                <div class="attendance-pct" style="font-size:2rem;" id="profile-att-val">0%</div>
+                <div class="attendance-sub">Overall Attendance</div>
+              </div>
+            </div>
+            
+            <div style="font-size:0.9rem;color:var(--text-muted);max-width:80%;">
+              This reflects your average attendance across all registered subjects for the current semester.
+            </div>
+          </div>
+        </div>
+      </div><!-- /sec-profile -->
+
+    </div><!-- /dash-body -->
+  </main>
+</div>
+
+<script src="js/script.js"></script>
+<script>
+let marksChartInstance = null;
+
+// ── Populate session info ──────────────────────────────────────
+(function init() {
+  API.populateUserInfo();
+  const u = API.getSession();
+  if (u) {
+    const h = document.getElementById('session-name-header');
+    if (h) h.textContent = (u.name || '').split(' ')[0];
+    const deptEl = document.getElementById('session-dept');
+    if (deptEl && u.dept) deptEl.textContent = `${u.dept} · Semester ${u.semester || ''} · 2024–25`;
+    
+    // Profile Dropdown bindings
+    const dName = document.getElementById('dropdown-name');
+    if(dName) dName.textContent = u.name;
+    const dEmail = document.getElementById('dropdown-email');
+    if(dEmail) dEmail.textContent = u.email;
+    const dRole = document.getElementById('dropdown-role');
+    if(dRole) dRole.textContent = `Student · Sem ${u.semester||''}`;
+
+    // Profile Page Bindings
+    const pName = document.getElementById('profile-name');
+    if(pName) pName.textContent = u.name;
+    const pEmail = document.getElementById('profile-email');
+    if(pEmail) pEmail.textContent = u.email;
+    const pRoll = document.getElementById('profile-roll');
+    if(pRoll) pRoll.textContent = u.roll_number || 'N/A';
+    const pDept = document.getElementById('profile-dept');
+    if(pDept) pDept.textContent = u.dept_name || u.dept || 'N/A';
+    const pSem = document.getElementById('profile-sem');
+    if(pSem) pSem.textContent = u.semester || 'N/A';
+    const pAvLg = document.getElementById('profile-avatar-large');
+    if(pAvLg) pAvLg.textContent = (u.name||'??').substring(0,2).toUpperCase();
+  }
+  loadDashboard();
+})();
+
+// ── Load dashboard data from API ───────────────────────────────
+async function loadDashboard() {
+  document.getElementById('loadingOverlay').style.display = '';
+
+  // Set active section or default to 'overview'
+  const activeSecId = window.currentSection || 'overview';
+  
+  // Only show loading if we haven't loaded data yet, or if it's a full refresh
+  const data = await API.get('/student/dashboard');
+
+  document.getElementById('loadingOverlay').style.display = 'none';
+  
+  // Show the active section after data loads
+  document.querySelectorAll('.dashboard-section').forEach(sec => sec.style.display = 'none');
+  const activeSec = document.getElementById(`sec-${activeSecId}`);
+  if (activeSec) activeSec.style.display = '';
+
+  if (!data || !data.ok) {
+    API.toast(data?.error || 'Failed to load dashboard.', 'error');
+    return;
+  }
+
+  const { stats, prediction, subjects, suggestions, student } = data;
+
+  // ── Stats cards ────────────────────────────────────────────
+  document.getElementById('stat-att').textContent    = stats.attendance + '%';
+  document.getElementById('stat-marks').textContent  = stats.avgMarks + '%';
+  document.getElementById('stat-asgn').textContent   = stats.assignments + '%';
+  document.getElementById('stat-lab').textContent    = stats.labScore + '%';
+
+  // Profile Page Attendance Ring
+  const pAttVal = document.getElementById('profile-att-val');
+  if (pAttVal) pAttVal.textContent = stats.attendance + '%';
+  const pAttRing = document.getElementById('profile-att-ring');
+  if (pAttRing) {
+    const val = parseFloat(stats.attendance) || 0;
+    const offset = 283 - (283 * (val / 100));
+    pAttRing.style.strokeDashoffset = offset;
+    pAttRing.style.stroke = val >= 75 ? 'var(--success)' : (val >= 60 ? 'var(--warning)' : 'var(--danger)');
+  }
+
+  const attStatus = document.getElementById('stat-att-status');
+  if (stats.attendance >= 75) attStatus.textContent = '✅ Above 75% threshold';
+  else { attStatus.textContent = '⚠️ Below 75% threshold'; attStatus.classList.add('down'); }
+
+  const asgnStatus = document.getElementById('stat-asgn-status');
+  asgnStatus.textContent = stats.assignments >= 80 ? '✅ Submission on track' : '⚠️ Pending assignments';
+
+  // ── Semester badge ─────────────────────────────────────────
+  if (student?.semester) {
+    document.getElementById('semester-badge').textContent    = `Semester ${student.semester}`;
+    document.getElementById('subject-sem-badge').textContent = `Semester ${student.semester}`;
+  }
+
+  // ── Risk box ───────────────────────────────────────────────
+  if (prediction) {
+    const riskColors = { 'High Risk': '#ef4444', 'Medium Risk': '#f59e0b', 'Low Risk': '#10b981' };
+    const riskEmojis = { 'High Risk': '🚨', 'Medium Risk': '⚠️', 'Low Risk': '✅' };
+    const box = document.getElementById('riskBox');
+    box.innerHTML = `
+      <div style="font-size:2rem;">${riskEmojis[prediction.risk_level] || '🤖'}</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin:.5rem 0 .25rem;">Predicted Risk Level</div>
+      <div style="font-size:1.5rem;font-weight:800;color:${riskColors[prediction.risk_level] || 'var(--text)'};">${prediction.risk_level}</div>
+      <div style="font-size:.78rem;color:var(--text-muted);margin-top:.3rem;">
+        Confidence: ${parseFloat(prediction.confidence).toFixed(1)}% · Updated: ${new Date(prediction.created_at).toLocaleDateString()}
+      </div>`;
+    const insight = document.getElementById('riskInsight');
+    if (insight) {
+      const msgs = {
+        'High Risk':    '⚠️ Your academic metrics indicate significant concern. Immediate action is needed — attend classes, complete assignments, and seek faculty support.',
+        'Medium Risk':  '📘 You are at moderate risk. Focus on improving attendance and completing pending assignments to move into the Low-Risk zone.',
+        'Low Risk':     '🌟 Excellent! You are performing well. Keep up your consistency and consider taking on advanced challenges.',
+      };
+      insight.textContent = msgs[prediction.risk_level] || '';
+    }
+  } else {
+    document.getElementById('riskBox').innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:1rem;">No prediction yet. Enter academic data to generate one.</div>`;
+  }
+
+  // ── Marks chart ────────────────────────────────────────────
+  const subjectLabels = subjects.map(s => s.code || s.subject_name);
+  const ia1Data = subjects.map(s => s.mid1 || 0);
+  const ia2Data = subjects.map(s => s.mid2 || 0);
+
+  const ctx = document.getElementById('marksChart');
+  if (marksChartInstance) marksChartInstance.destroy();
+  if (ctx && subjects.length) {
+    marksChartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: subjectLabels,
+        datasets: [
+          { label: 'MID-1', data: ia1Data, backgroundColor: 'rgba(37,99,235,.75)', borderRadius: 6 },
+          { label: 'MID-2', data: ia2Data, backgroundColor: 'rgba(6,182,212,.75)',  borderRadius: 6 },
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          y: { beginAtZero: true, max: 20, grid: { color: 'rgba(0,0,0,.05)' } },
+          x: { grid: { display: false } },
+        }
+      }
+    });
+  }
+
+  // ── Subject table ──────────────────────────────────────────
+  const tbody = document.getElementById('subjectTableBody');
+  if (subjects.length) {
+    tbody.innerHTML = subjects.map(s => {
+      const statusColors = { 'Excellent':'badge-success', 'Good':'badge-success', 'Average':'badge-warning', 'At Risk':'badge-danger', 'N/A':'badge-neutral' };
+      const attColor = s.attendance_pct < 75 ? 'var(--danger)' : s.attendance_pct >= 85 ? 'var(--success)' : 'var(--warning)';
+      return `<tr>
+        <td>${s.subject_name}</td>
+        <td>${s.mid1 != null ? s.mid1 : '–'}</td>
+        <td>${s.mid2 != null ? s.mid2 : '–'}</td>
+        <td>${s.total > 0 ? s.total + ' / 100' : '–'}</td>
+        <td style="color:${attColor};font-weight:600;">${parseFloat(s.attendance_pct).toFixed(1)}%</td>
+        <td><span class="badge ${statusColors[s.status] || 'badge-neutral'}">${s.status}</span></td>
+      </tr>`;
+    }).join('');
+  } else {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No subject data available yet.</td></tr>';
+  }
+
+  // ── Suggestions ────────────────────────────────────────────
+  const sugg = document.getElementById('suggestionsContainer');
+  document.getElementById('suggCount').textContent = `${suggestions.length} Active`;
+  if (suggestions.length) {
+    const palettes = {
+      attendance: { bg:'#eff6ff', border:'#bfdbfe', text:'#1e40af' },
+      marks:      { bg:'#fef3c7', border:'#fbbf24', text:'#92400e' },
+      assignments:{ bg:'#fff7ed', border:'#fdba74', text:'#9a3412' },
+      lab:        { bg:'#f0fdf4', border:'#bbf7d0', text:'#065f46' },
+      behavior:   { bg:'#faf5ff', border:'#d8b4fe', text:'#6b21a8' },
+      excellence: { bg:'#f0fdf4', border:'#86efac', text:'#064e3b' },
+    };
+    sugg.innerHTML = suggestions.map(s => {
+      const p = palettes[s.type] || palettes.excellence;
+      return `<div style="background:${p.bg};border:1px solid ${p.border};border-radius:.5rem;padding:.9rem 1rem;display:flex;gap:.75rem;">
+        <div>
+          <div style="font-size:.875rem;font-weight:600;color:${p.text};margin-bottom:.2rem;text-transform:capitalize;">${s.type} Tip</div>
+          <div style="font-size:.8rem;color:${p.text};opacity:.85;line-height:1.5;">${s.message}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    sugg.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:1.5rem;">No suggestions yet. Keep up the good work! ✅</div>';
+  }
+}
+
+async function refreshPrediction() {
+  API.toast('Re-running AI prediction…', 'info');
+  const data = await API.post('/student/predict');
+  if (data?.ok) {
+    API.toast(`Prediction updated: ${data.prediction.risk_level} (confidence: ${data.prediction.confidence.toFixed(1)}%)`, 'success');
+    loadDashboard();
+  } else {
+    API.toast(data?.error || 'Prediction failed.', 'error');
+  }
+}
+
+window.currentSection = 'overview'; // Default
+
+function showSection(name, el) {
+  // Update sidebar active class
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) {
+    el.classList.add('active');
+  } else {
+    // Attempt to find element if called programmatically
+    const items = document.querySelectorAll('.sidebar-item');
+    for (let item of items) {
+      if (item.getAttribute('onclick') && item.getAttribute('onclick').includes(`showSection('${name}'`)) {
+        item.classList.add('active');
+        break;
+      }
+    }
+  }
+
+  // Update current section and hide all other sections immediately
+  window.currentSection = name;
+  document.querySelectorAll('.dashboard-section').forEach(sec => sec.style.display = 'none');
+  
+  // Show target section right away, then fetch data
+  const targetSec = document.getElementById(`sec-${name}`);
+  if (targetSec) targetSec.style.display = '';
+
+  // Only close mobile sidebar if overlay is present
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (sidebar && overlay && sidebar.classList.contains('open')) {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  }
+
+  // Refetch data (in a real app you might cache this if it hasn't changed, but here we want it live)
+  loadDashboard();
+}
+
+window.addEventListener('themeChanged', () => {
+  if (typeof marksChartInstance !== 'undefined' && marksChartInstance) marksChartInstance.update();
+});
+</script>
+</body>
+</html>

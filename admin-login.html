@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login — AI Performance Predictor</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/api.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const u = API.getSession();
+      if (u && u.role === 'admin') location.href = 'admin-dashboard.html';
+    });
+  </script>
+</head>
+<body>
+<div class="auth-page">
+  <nav class="auth-nav">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon" style="background:linear-gradient(135deg,#7c3aed,#a855f7);">🛡️</div>
+      <span>AI Performance Predictor <span>Admin Portal</span></span>
+    </a>
+    <a href="index.html" class="btn btn-outline-dark btn-sm">← Back to Home</a>
+  </nav>
+
+  <div class="auth-body">
+    <div class="auth-wrapper">
+      <div class="auth-panel-left" style="background:linear-gradient(135deg,#4c1d95 0%,#7c3aed 50%,#9333ea 100%);">
+        <div class="auth-logo">🛡️</div>
+        <h2 class="auth-panel-title">Admin Control Panel</h2>
+        <p class="auth-panel-desc">Full system management: users, departments, subjects, analytics, and AI model configuration.</p>
+        <div class="auth-features">
+          <div class="auth-feature"><span class="check">✅</span> Manage Users &amp; Roles</div>
+          <div class="auth-feature"><span class="check">✅</span> Department &amp; Subject Control</div>
+          <div class="auth-feature"><span class="check">✅</span> System-wide Analytics</div>
+          <div class="auth-feature"><span class="check">✅</span> AI Prediction Configuration</div>
+        </div>
+        <!-- Demo credentials hint -->
+        <div style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:.75rem;padding:1rem;margin-top:1rem;font-size:.82rem;position:relative;z-index:1;">
+          <div style="font-weight:700;margin-bottom:.4rem;">🔑 Demo Admin Credentials</div>
+          <div>Email: <strong>admin@college.edu</strong></div>
+          <div>Password: <strong>Admin@123</strong></div>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-form-title">Admin Sign In 🛡️</div>
+        <div class="auth-form-subtitle">Restricted access — authorized personnel only</div>
+
+        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:.5rem;padding:.75rem 1rem;font-size:.85rem;margin-bottom:1rem;font-weight:500;"></div>
+
+        <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label" for="email">Admin Email / Username</label>
+            <div class="input-wrapper">
+              <span class="input-icon">👤</span>
+              <input type="text" id="email" class="form-input" placeholder="admin@college.edu or username" autocomplete="username" required />
+            </div>
+            <span class="form-error" id="err-email"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="password" class="form-input" placeholder="Admin password" autocomplete="current-password" required />
+              <button type="button" class="input-toggle" onclick="togglePwd(this)">👁️</button>
+            </div>
+            <span class="form-error" id="err-password"></span>
+          </div>
+
+          <button type="submit" id="loginBtn" class="btn btn-full" style="background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;font-weight:700;padding:.75rem 1.5rem;border-radius:.75rem;box-shadow:0 4px 14px rgba(124,58,237,.35);">🛡️ Access Admin Panel</button>
+        </form>
+
+        <div class="auth-footer-text">
+          Not an admin? <a href="student-login.html">Student Login</a> · <a href="faculty-login.html">Faculty Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function togglePwd(btn) {
+    const input = document.getElementById('password');
+    if (input.type === 'password') { input.type='text'; btn.textContent='🙈'; }
+    else { input.type='password'; btn.textContent='👁️'; }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const emailOrUser = document.getElementById('email').value.trim();
+    const password    = document.getElementById('password').value;
+    const globalEl    = document.getElementById('global-error');
+
+    document.querySelectorAll('.form-error').forEach(el => { el.textContent=''; el.classList.remove('show'); });
+    globalEl.style.display = 'none';
+
+    // Accept both email and username
+    const payload = emailOrUser.includes('@')
+      ? { email: emailOrUser, password, role: 'admin' }
+      : { username: emailOrUser, password, role: 'admin' };
+
+    let data;
+    API.setLoading('loginBtn', true, 'Authenticating…');
+    try {
+      data = await API.login(payload);
+    } finally {
+      API.setLoading('loginBtn', false);
+    }
+
+    if (!data) {
+      globalEl.textContent = '⚠️ Could not reach the server. Make sure http://localhost:5000 is running.';
+      globalEl.style.display = 'block';
+      return;
+    }
+    if (data.ok) {
+      API.toast('Admin access granted. Loading control panel…', 'success');
+      setTimeout(() => { location.href = location.protocol === 'file:' ? 'admin-dashboard.html' : '/admin-dashboard.html'; }, 800);
+    } else {
+      if (data.errors) {
+        API.showErrors(data.errors);
+      } else {
+        globalEl.textContent = data.error || 'Login failed.';
+        globalEl.style.display='block';
+      }
+    }
+  }
+</script>
+</body>
+</html>

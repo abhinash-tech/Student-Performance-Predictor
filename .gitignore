@@ -1,0 +1,17 @@
+# ── Environment secrets (NEVER commit these) ──────────────────────
+server/.env
+.env
+
+# ── Dependencies ──────────────────────────────────────────────────
+server/node_modules/
+node_modules/
+
+# ── Logs ─────────────────────────────────────────────────────────
+server/error.log
+server/out.txt
+*.log
+
+# ── OS / Editor ──────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Student Performance Predictor — Early Intervention System</title>
+  <meta name="description" content="AI-powered student performance prediction and early academic intervention system for engineering institutions." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/landing.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">🎓</div>
+      <div>
+        AI Predictor
+        <span>Student Performance System</span>
+      </div>
+    </a>
+
+    <ul class="nav-menu">
+      <li><a href="#features" class="nav-link">Features</a></li>
+      <li><a href="#how-it-works" class="nav-link">How It Works</a></li>
+      <li><a href="#roles" class="nav-link">Roles</a></li>
+      <li><a href="#stats" class="nav-link">Statistics</a></li>
+      <li class="nav-dropdown">
+        <button class="nav-dropdown-btn">Login ▾</button>
+        <div class="dropdown-menu">
+          <a href="student-login.html" class="dropdown-item">
+            <span class="item-icon">👨‍🎓</span> Student Login
+          </a>
+          <a href="faculty-login.html" class="dropdown-item">
+            <span class="item-icon">👨‍🏫</span> Faculty Login
+          </a>
+          <a href="admin-login.html" class="dropdown-item">
+            <span class="item-icon">🛡️</span> Admin Login
+          </a>
+        </div>
+      </li>
+    </ul>
+
+    <div class="nav-cta">
+      <a href="student-login.html" class="btn btn-outline-dark btn-sm">Login</a>
+      <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Navigation -->
+<nav class="mobile-nav" id="mobileNav">
+  <a href="#features" class="mobile-nav-link">🔍 Features</a>
+  <a href="#how-it-works" class="mobile-nav-link">⚙️ How It Works</a>
+  <a href="#roles" class="mobile-nav-link">👥 Roles</a>
+  <a href="#stats" class="mobile-nav-link">📊 Statistics</a>
+  <div class="mobile-nav-divider"></div>
+  <div class="mobile-section-label">Login as</div>
+  <a href="student-login.html" class="mobile-nav-link">👨‍🎓 Student</a>
+  <a href="faculty-login.html" class="mobile-nav-link">👨‍🏫 Faculty</a>
+  <a href="admin-login.html" class="mobile-nav-link">🛡️ Admin</a>
+  <div class="mobile-nav-divider"></div>
+  <a href="register.html" class="btn btn-primary btn-full" style="margin-top:.5rem;">Get Started Free</a>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     HERO SECTION
+════════════════════════════════════════════════════════ -->
+<section class="hero" id="home">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- Left content -->
+      <div class="hero-content">
+        <div class="hero-eyebrow animate-fadeup">
+          🤖 AI-Powered Academic Intelligence
+        </div>
+        <h1 class="hero-title animate-fadeup animate-delay-1">
+          AI-Based Student<br/>
+          <span class="highlight">Performance Predictor</span>
+        </h1>
+        <p class="hero-subtitle animate-fadeup animate-delay-2">
+          Early Detection. Smart Intervention. Better Academic Outcomes.<br/>
+          Harness the power of AI to identify at-risk students before it's too late.
+        </p>
+        <div class="hero-buttons animate-fadeup animate-delay-3">
+          <a href="register.html" class="btn btn-primary btn-lg">
+            🚀 Get Started Free
+          </a>
+          <a href="student-login.html" class="btn btn-outline btn-lg">
+            🔐 Login Now
+          </a>
+        </div>
+        <div class="hero-stats animate-fadeup animate-delay-4">
+          <div class="hero-stat">
+            <div class="num">10K+</div>
+            <div class="lbl">Students Analyzed</div>
+          </div>
+          <div class="hero-stat">
+            <div class="num">94.6%</div>
+            <div class="lbl">Accuracy Rate</div>
+          </div>
+          <div class="hero-stat">
+            <div class="num">50+</div>
+            <div class="lbl">Institutions</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right illustration -->
+      <div class="hero-visual animate-fadeup animate-delay-2">
+        <div class="hero-card-group">
+
+          <!-- Floating badges -->
+          <div class="floating-card top-right">
+            <span class="fc-icon">🎯</span>
+            <div class="fc-info">
+              <span class="fc-val">94.6% Accuracy</span>
+              <span class="fc-lbl">Prediction Rate</span>
+            </div>
+          </div>
+
+          <!-- Main prediction card -->
+          <div class="hero-main-card">
+            <div class="hero-card-header">
+              <div class="hero-card-icon">📊</div>
+              <div>
+                <div class="hero-card-title">Risk Analysis</div>
+                <div class="hero-card-sub">Semester 4 — 2024</div>
+              </div>
+            </div>
+            <div class="risk-list">
+              <div class="risk-item">
+                <span class="risk-label">High Risk</span>
+                <div class="risk-bar-wrap"><div class="risk-bar high"></div></div>
+                <span class="risk-pct">18%</span>
+              </div>
+              <div class="risk-item">
+                <span class="risk-label">Medium Risk</span>
+                <div class="risk-bar-wrap"><div class="risk-bar med"></div></div>
+                <span class="risk-pct">34%</span>
+              </div>
+              <div class="risk-item">
+                <span class="risk-label">Low Risk</span>
+                <div class="risk-bar-wrap"><div class="risk-bar low"></div></div>
+                <span class="risk-pct">48%</span>
+              </div>
+            </div>
+            <div style="margin-top:1.25rem; background:rgba(255,255,255,.12); border-radius:.5rem; padding:.75rem; display:flex; align-items:center; gap:.5rem;">
+              <span>🔔</span>
+              <span style="color:rgba(255,255,255,.9);font-size:.78rem;font-weight:500;">12 students need immediate attention</span>
+            </div>
+          </div>
+
+          <!-- Bottom float badge -->
+          <div class="floating-card bottom-left">
+            <span class="fc-icon">✅</span>
+            <div class="fc-info">
+              <span class="fc-val">Early Alert Sent</span>
+              <span class="fc-lbl">CS3A — 3 students</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     FEATURES SECTION
+════════════════════════════════════════════════════════ -->
+<section class="section features" id="features">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge">🌟 Core Features</div>
+      <h2 class="section-title">Everything You Need for<br/>Academic Excellence</h2>
+      <p class="section-subtitle">Our AI platform gives institutions a complete toolkit to predict, monitor, and improve student performance.</p>
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-card animate-fadeup">
+        <div class="feature-icon-wrap blue">🤖</div>
+        <h3>AI Performance Prediction</h3>
+        <p>Machine learning models analyze multiple academic parameters to predict student performance with over 94% accuracy.</p>
+      </div>
+
+      <div class="feature-card animate-fadeup animate-delay-1">
+        <div class="feature-icon-wrap cyan">🚨</div>
+        <h3>Early Warning System</h3>
+        <p>Automated alerts notify faculty when students fall below performance thresholds before exam season arrives.</p>
+      </div>
+
+      <div class="feature-card animate-fadeup animate-delay-2">
+        <div class="feature-icon-wrap green">📊</div>
+        <h3>Teacher Monitoring Dashboard</h3>
+        <p>Real-time dashboards with class risk distribution, attendance trends, and individual student drill-down analytics.</p>
+      </div>
+
+      <div class="feature-card animate-fadeup animate-delay-3">
+        <div class="feature-icon-wrap amber">📈</div>
+        <h3>Student Progress Insights</h3>
+        <p>Personalized improvement suggestions and progress tracking help students stay on track toward academic success.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     HOW IT WORKS
+════════════════════════════════════════════════════════ -->
+<section class="section how-it-works" id="how-it-works">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge">⚙️ Process</div>
+      <h2 class="section-title">How It Works</h2>
+      <p class="section-subtitle">Three simple steps from data collection to life-changing academic intervention.</p>
+    </div>
+
+    <div class="steps-grid">
+
+      <div class="step-card animate-fadeup">
+        <div class="step-num">1</div>
+        <div class="step-icon">📥</div>
+        <h3>Data Collection</h3>
+        <p>Students' marks, attendance records, assignment submissions, lab performance, and behavioral indicators are automatically collected and digitized into the system.</p>
+      </div>
+
+      <div class="step-card animate-fadeup animate-delay-1">
+        <div class="step-num">2</div>
+        <div class="step-icon">🧠</div>
+        <h3>AI Analysis</h3>
+        <p>Our trained AI model analyzes patterns across all academic parameters and generates a risk classification — High Risk, Medium Risk, or Low Risk — for each student.</p>
+      </div>
+
+      <div class="step-card animate-fadeup animate-delay-2">
+        <div class="step-num">3</div>
+        <div class="step-icon">🎯</div>
+        <h3>Early Intervention</h3>
+        <p>Faculty instantly receive alerts with actionable insights. Students get personalized improvement suggestions and support resources tailored to their weak areas.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     ROLES SECTION
+════════════════════════════════════════════════════════ -->
+<section class="section roles" id="roles">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge">👥 Roles</div>
+      <h2 class="section-title">Designed for Every Stakeholder</h2>
+      <p class="section-subtitle">Tailored dashboards and features for students, faculty, and administrators.</p>
+    </div>
+
+    <div class="roles-grid">
+
+      <!-- Student -->
+      <div class="role-card student animate-fadeup">
+        <div class="role-avatar">👨‍🎓</div>
+        <h3>Student</h3>
+        <p class="text-muted text-sm mb-4">Track your academic journey and get personalized guidance.</p>
+        <div class="role-features">
+          <div class="role-feat">View personal performance dashboard</div>
+          <div class="role-feat">Track attendance and assignment scores</div>
+          <div class="role-feat">Receive AI-powered improvement suggestions</div>
+          <div class="role-feat">Monitor semester progress in real-time</div>
+        </div>
+        <a href="student-login.html" class="btn btn-primary btn-full">Student Login</a>
+      </div>
+
+      <!-- Faculty -->
+      <div class="role-card faculty animate-fadeup animate-delay-1">
+        <div class="role-avatar">👨‍🏫</div>
+        <h3>Faculty</h3>
+        <p class="text-muted text-sm mb-4">Monitor your class and intervene early with data-driven insights.</p>
+        <div class="role-features">
+          <div class="role-feat">Monitor student risk classifications</div>
+          <div class="role-feat">Access class-level analytics charts</div>
+          <div class="role-feat">Send targeted support notifications</div>
+          <div class="role-feat">Export student performance reports</div>
+        </div>
+        <a href="faculty-login.html" class="btn btn-primary btn-full">Faculty Login</a>
+      </div>
+
+      <!-- Admin -->
+      <div class="role-card admin animate-fadeup animate-delay-2">
+        <div class="role-avatar">🛡️</div>
+        <h3>Admin</h3>
+        <p class="text-muted text-sm mb-4">Oversee the entire institution with full system control.</p>
+        <div class="role-features">
+          <div class="role-feat">Manage users, batches and departments</div>
+          <div class="role-feat">Maintain academic database integrity</div>
+          <div class="role-feat">View system-wide analytics and reports</div>
+          <div class="role-feat">Configure prediction model parameters</div>
+        </div>
+        <a href="admin-login.html" class="btn btn-primary btn-full">Admin Login</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     STATISTICS SECTION
+════════════════════════════════════════════════════════ -->
+<section class="section stats-section" id="stats">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-badge">📊 Impact</div>
+      <h2 class="section-title">Numbers That Speak</h2>
+      <p class="section-subtitle">Trusted by institutions across the country to improve student outcomes.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-counter-card animate-fadeup">
+        <div class="sc-icon">🎓</div>
+        <div class="sc-num" data-target="10000" data-suffix="+">0</div>
+        <div class="sc-label">Students Analyzed</div>
+      </div>
+      <div class="stat-counter-card animate-fadeup animate-delay-1">
+        <div class="sc-icon">🤖</div>
+        <div class="sc-num" data-target="48000" data-suffix="+">0</div>
+        <div class="sc-label">Predictions Generated</div>
+      </div>
+      <div class="stat-counter-card animate-fadeup animate-delay-2">
+        <div class="sc-icon">🎯</div>
+        <div class="sc-num" data-target="94" data-suffix="%">0%</div>
+        <div class="sc-label">Accuracy Rate</div>
+      </div>
+      <div class="stat-counter-card animate-fadeup animate-delay-3">
+        <div class="sc-icon">🏛️</div>
+        <div class="sc-num" data-target="52" data-suffix="+">0</div>
+        <div class="sc-label">Institutions Using System</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════════════ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+
+      <div class="footer-brand">
+        <a href="index.html" class="nav-brand" style="color:#fff;">
+          <div class="brand-icon" style="background:rgba(255,255,255,.15);">🎓</div>
+          AI Predictor
+        </a>
+        <p class="footer-desc">
+          AI-Based Student Performance Predictor for Early Intervention.<br/>
+          Helping academic institutions identify and support at-risk students using machine learning.
+        </p>
+        <div class="social-links">
+          <a href="#" class="social-link" title="GitHub">⚙️</a>
+          <a href="#" class="social-link" title="Email">📧</a>
+          <a href="#" class="social-link" title="LinkedIn">💼</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-heading">Quick Links</div>
+        <div class="footer-links">
+          <a href="#features" class="footer-link">Features</a>
+          <a href="#how-it-works" class="footer-link">How It Works</a>
+          <a href="#roles" class="footer-link">Roles</a>
+          <a href="#stats" class="footer-link">Statistics</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-heading">Login Portals</div>
+        <div class="footer-links">
+          <a href="student-login.html" class="footer-link">Student Login</a>
+          <a href="faculty-login.html" class="footer-link">Faculty Login</a>
+          <a href="admin-login.html" class="footer-link">Admin Login</a>
+          <a href="register.html" class="footer-link">Register</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-heading">Contact</div>
+        <div class="footer-links">
+          <a href="mailto:contact@aipredictor.edu" class="footer-link">📧 contact@aipredictor.edu</a>
+          <a href="#" class="footer-link">🔗 GitHub Repository</a>
+          <a href="#" class="footer-link">📄 Documentation</a>
+          <a href="#" class="footer-link">🐛 Report an Issue</a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2024 AI Student Performance Predictor. Final Year Project — Engineering Department.</span>
+      <div class="team-tags">
+        <span class="team-tag">👤 Team Member 1</span>
+        <span class="team-tag">👤 Team Member 2</span>
+        <span class="team-tag">👤 Team Member 3</span>
+        <span class="team-tag">👤 Team Member 4</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>
