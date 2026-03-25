@@ -7,6 +7,8 @@
   <meta name="description" content="AI-powered student performance prediction and early academic intervention system for engineering institutions." />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/landing.css" />
+  <!-- Theme init: apply saved theme BEFORE paint to prevent flash -->
+  <script>!function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);}();</script>
 </head>
 <body>
 
@@ -45,6 +47,7 @@
     </ul>
 
     <div class="nav-cta">
+      <button id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌙</button>
       <a href="student-login.html" class="btn btn-outline-dark btn-sm">Login</a>
       <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
     </div>

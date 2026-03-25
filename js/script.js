@@ -237,10 +237,17 @@ document.querySelectorAll('.input-toggle[data-for]').forEach(btn => {
   const savedTheme = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', savedTheme);
   
-  // Update toggle button UI immediately on load if existing
+  // Update all toggle button icons after DOM is ready
+  function updateThemeButtons(theme) {
+    const icon = theme === 'dark' ? '☀️' : '🌙';
+    document.querySelectorAll('#themeToggleBtn, .theme-toggle-btn').forEach(btn => {
+      btn.textContent = icon;
+      btn.title = theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+    updateThemeButtons(savedTheme);
     updateChartDefaults(savedTheme);
   });
 })();
@@ -252,8 +259,11 @@ window.toggleTheme = function() {
   document.documentElement.setAttribute('data-theme', newTheme);
   localStorage.setItem('theme', newTheme);
   
-  const btn = document.getElementById('themeToggleBtn');
-  if (btn) btn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+  const icon = newTheme === 'dark' ? '☀️' : '🌙';
+  document.querySelectorAll('#themeToggleBtn, .theme-toggle-btn').forEach(btn => {
+    btn.textContent = icon;
+    btn.title = newTheme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  });
   
   updateChartDefaults(newTheme);
   window.dispatchEvent(new CustomEvent('themeChanged', { detail: newTheme }));
@@ -262,8 +272,8 @@ window.toggleTheme = function() {
 function updateChartDefaults(theme) {
   if (typeof Chart === 'undefined') return;
   const isDark = theme === 'dark';
-  const textColor = isDark ? '#9ca3af' : '#64748b';
-  const gridColor = isDark ? '#374151' : '#e2e8f0';
+  const textColor  = isDark ? '#8b949e' : '#64748b';
+  const gridColor  = isDark ? '#30363d' : '#e2e8f0';
   
   Chart.defaults.color = textColor;
   Chart.defaults.scale.grid.color = gridColor;

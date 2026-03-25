@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Student Login — AI Performance Predictor</title>
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Theme init: apply before paint to prevent flash -->
+  <script>!function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);}();</script>
   <script src="js/api.js"></script>
   <script>
     // If already logged in as student, go straight to dashboard
@@ -21,7 +23,10 @@
       <div class="brand-icon">🎓</div>
       <span>AI Performance Predictor <span>Student Portal</span></span>
     </a>
-    <a href="index.html" class="btn btn-outline-dark btn-sm">← Back to Home</a>
+    <div class="auth-nav-actions">
+      <button id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌙</button>
+      <a href="index.html" class="btn btn-outline-dark btn-sm">← Back to Home</a>
+    </div>
   </nav>
 
   <div class="auth-body">
@@ -45,7 +50,7 @@
         <div class="auth-form-subtitle">Sign in with your Roll Number</div>
 
         <!-- Global error -->
-        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:.5rem;padding:.75rem 1rem;font-size:.85rem;margin-bottom:1rem;font-weight:500;"></div>
+        <div id="global-error" class="global-error-box" style="display:none;"></div>
 
         <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
           <div class="form-group">
@@ -134,5 +139,6 @@
     }
   }
 </script>
+<script src="js/script.js"></script>
 </body>
 </html>

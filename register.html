@@ -6,6 +6,8 @@
   <title>Register — AI Performance Predictor</title>
   <meta name="description" content="Register as a student or faculty in the AI-Based Student Performance Predictor system." />
   <link rel="stylesheet" href="css/style.css" />
+  <!-- Theme init: apply before paint to prevent flash -->
+  <script>!function(){var t=localStorage.getItem('theme')||'light';document.documentElement.setAttribute('data-theme',t);}();</script>
   <style>
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
@@ -24,7 +26,8 @@
       <div class="brand-icon">🎓</div>
       <div>AI Predictor <span>Registration</span></div>
     </a>
-    <div style="display:flex;gap:.75rem;">
+    <div class="auth-nav-actions">
+      <button id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">🌙</button>
       <a href="student-login.html" class="btn btn-outline-dark btn-sm">Student Login</a>
       <a href="faculty-login.html" class="btn btn-outline-dark btn-sm">Faculty Login</a>
     </div>
@@ -61,7 +64,7 @@
         </div>
 
         <!-- Global error banner -->
-        <div id="global-error" style="display:none;background:#fee2e2;border:1px solid #fca5a5;border-radius:.5rem;padding:.75rem 1rem;margin-bottom:1rem;font-size:.85rem;color:#991b1b;align-items:center;gap:.5rem;">
+        <div id="global-error" class="global-error-box" style="display:none;align-items:center;gap:.5rem;">
           <span>❌</span><span id="global-error-msg"></span>
         </div>
 

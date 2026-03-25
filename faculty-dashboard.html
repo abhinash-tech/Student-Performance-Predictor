@@ -26,9 +26,9 @@
     </div>
     <nav class="sidebar-nav">
       <div class="sidebar-label">Dashboard</div>
-      <a href="#" class="sidebar-item active"><span class="item-icon">🏠</span> Class Overview</a>
-      <a href="#" class="sidebar-item" onclick="filterView('High Risk',this)"><span class="item-icon">🚨</span> High Risk Students</a>
-      <a href="#" class="sidebar-item" onclick="filterView('Medium Risk',this)"><span class="item-icon">⚠️</span> Medium Risk Students</a>
+      <a href="#" class="sidebar-item active" onclick="goHome(this); return false;"><span class="item-icon">🏠</span> Class Overview</a>
+      <a href="#" class="sidebar-item" onclick="goToEarlyWarnings(this); return false;"><span class="item-icon">🔔</span> Early Warning Alerts</a>
+      <a href="#" class="sidebar-item" onclick="goToRiskTable(this); return false;"><span class="item-icon">📋</span> Student Risk Table</a>
       <a href="#" class="sidebar-item" onclick="filterView('',this)"><span class="item-icon">👥</span> All Students</a>
       <div class="sidebar-label" style="margin-top:.5rem;">Analytics</div>
       <a href="#" class="sidebar-item" onclick="openAnalytics()"><span class="item-icon">📊</span> Class Analytics</a>
@@ -216,14 +216,17 @@
       <div class="card" id="fullStudentRiskCard" style="margin-bottom:1.25rem;">
         <div class="chart-head" style="margin-bottom:1rem;flex-wrap:wrap;gap:.75rem;">
           <div class="chart-title">🚨 Student Risk Table</div>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
             <input type="text" class="form-input" id="searchInput" style="width:200px;padding:.45rem .85rem;" placeholder="🔍 Search student…" oninput="loadStudents()" />
-            <select class="form-select" id="riskFilter" style="width:150px;padding:.45rem 1.5rem .45rem .75rem;" onchange="loadStudents()">
+            <select class="form-select" id="riskFilter" style="min-width:200px;padding:.45rem 1.5rem .45rem .75rem;" onchange="loadStudents()">
               <option value="">All Risk Levels</option>
-              <option value="High Risk">High Risk</option>
-              <option value="Medium Risk">Medium Risk</option>
-              <option value="Low Risk">Low Risk</option>
+              <option value="High Risk">🚨 High Risk</option>
+              <option value="Medium Risk">⚠️ Medium Risk</option>
+              <option value="Low Risk">✅ Low Risk</option>
+              <option value="sort_desc">📈 Top Performance → Low</option>
+              <option value="sort_asc">📉 Low Performance → Top</option>
             </select>
+            <span id="sortStatusBadge" style="display:none;font-size:0.78rem;background:#eff6ff;color:#1d4ed8;padding:.2rem .65rem;border-radius:999px;font-weight:600;white-space:nowrap;"></span>
           </div>
         </div>
         <div class="table-wrap">
@@ -701,13 +704,93 @@ function scrollToFullTable() {
 
 // ── Load students from API ────────────────────────────────────
 async function loadStudents() {
-  const search = document.getElementById('searchInput')?.value || '';
-  const risk   = document.getElementById('riskFilter')?.value  || '';
+  const search    = (document.getElementById('searchInput')?.value || '').trim();
+  const filterVal = document.getElementById('riskFilter')?.value  || '';
+  const badgeEl   = document.getElementById('sortStatusBadge');
 
-  // On first load (no filters active), fetch all students and cache them
+  // Detect if a sort option is chosen vs a risk filter
+  const isSortMode = filterVal === 'sort_desc' || filterVal === 'sort_asc';
+
+  // ── Sort status badge ─────────────────────────────────────────
+  if (badgeEl) {
+    if (filterVal === 'sort_desc') {
+      badgeEl.textContent = '📊 Sorted by: High to Low Performance';
+      badgeEl.style.display = '';
+    } else if (filterVal === 'sort_asc') {
+      badgeEl.textContent = '📊 Sorted by: Low to High Performance';
+      badgeEl.style.display = '';
+    } else {
+      badgeEl.textContent = '';
+      badgeEl.style.display = 'none';
+    }
+  }
+
+  // ── For sort modes: use cached dataset (client-side only) ─────
+  if (isSortMode) {
+    // Ensure we have a cached list; if not, fetch the full list first
+    if (_allStudents.length === 0) {
+      const fresh = await API.get('/faculty/students');
+      if (fresh?.ok) {
+        _allStudents = fresh.students;
+        _applyCompactLayout();
+        renderCompactTable();
+      }
+    }
+
+    // Apply search filter on the full cached list
+    const q = search.toLowerCase();
+    let result = _allStudents.filter(s =>
+      !q ||
+      s.name.toLowerCase().includes(q) ||
+      s.roll_number.toLowerCase().includes(q)
+    );
+
+    // Sort by score
+    result = result.sort((a, b) => {
+      const sa = parseFloat(a.score) || 0;
+      const sb = parseFloat(b.score) || 0;
+      return filterVal === 'sort_desc' ? sb - sa : sa - sb;
+    });
+
+    // Update stat cards from the unfiltered cache
+    document.getElementById('stat-total').textContent = _allStudents.length;
+    document.getElementById('stat-high').textContent  = _allStudents.filter(s => s.risk_level === 'High Risk').length;
+    document.getElementById('stat-med').textContent   = _allStudents.filter(s => s.risk_level === 'Medium Risk').length;
+    document.getElementById('stat-low').textContent   = _allStudents.filter(s => s.risk_level === 'Low Risk').length;
+
+    // Render the sorted table
+    const riskColors = { 'High Risk':'badge-danger', 'Medium Risk':'badge-warning', 'Low Risk':'badge-success' };
+    const tbody = document.getElementById('studentTableBody');
+    if (!tbody) return;
+
+    if (result.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">No students found matching your search.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = result.map((s, i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td style="font-weight:600;">${s.name}</td>
+        <td>${s.roll_number}</td>
+        <td style="color:${parseFloat(s.avg_att) < 75 ? 'var(--danger)' : 'var(--success)'};font-weight:700;">${s.avg_att}%</td>
+        <td><span class="badge ${riskColors[s.risk_level] || 'badge-neutral'}">${s.risk_level || 'Not Predicted'}</span></td>
+        <td style="font-weight:700;color:var(--text);">${s.score ? parseFloat(s.score).toFixed(1) : '–'}</td>
+        <td style="display:flex;gap:.4rem;">
+          <button class="action-btn edit" onclick="openEdit('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">✏️ Edit Data</button>
+          <button class="action-btn edit" style="background:#eff6ff;" onclick="triggerPredict('${s.roll_number}','${s.name.replace(/'/g, "\\'")}')">🤖 Predict</button>
+        </td>
+      </tr>`).join('');
+
+    const pSt = document.getElementById('profile-students');
+    if (pSt) pSt.textContent = _allStudents.length;
+    return;
+  }
+
+  // ── Normal risk-filter / unfiltered mode: fetch from API ──────
   const params = new URLSearchParams();
   if (search) params.append('search', search);
-  if (risk)   params.append('risk', risk);
+  if (filterVal) params.append('risk', filterVal);
 
   const data = await API.get(`/faculty/students?${params.toString()}`);
   if (!data?.ok) { API.toast(data?.error || 'Failed to load students.', 'error'); return; }
@@ -715,14 +798,14 @@ async function loadStudents() {
   const students = data.students;
 
   // Cache when no filters are active (canonical full list)
-  if (!search && !risk) {
+  if (!search && !filterVal) {
     _allStudents = students;
     _applyCompactLayout();
     renderCompactTable();
   }
 
   // Update stat cards from the unfiltered cache if available
-  const base = (!search && !risk) ? students : _allStudents;
+  const base = (!search && !filterVal) ? students : _allStudents;
   document.getElementById('stat-total').textContent = base.length || students.length;
   document.getElementById('stat-high').textContent  = base.filter(s => s.risk_level === 'High Risk').length;
   document.getElementById('stat-med').textContent   = base.filter(s => s.risk_level === 'Medium Risk').length;
@@ -752,6 +835,59 @@ async function loadStudents() {
 
   const pSt = document.getElementById('profile-students');
   if (pSt) pSt.textContent = base.length || students.length;
+}
+
+function goHome(el) {
+  // Reset search input
+  const searchEl = document.getElementById('searchInput');
+  if (searchEl) searchEl.value = '';
+  // Reset filter/sort dropdown to default
+  const filterEl = document.getElementById('riskFilter');
+  if (filterEl) filterEl.value = '';
+  // Hide sort status badge
+  const badgeEl = document.getElementById('sortStatusBadge');
+  if (badgeEl) { badgeEl.textContent = ''; badgeEl.style.display = 'none'; }
+  // Scroll to top of the main content
+  const main = document.querySelector('.dashboard-main');
+  if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
+  // Delegate to filterView to show all cards and reload students
+  filterView('', el);
+}
+
+function goToEarlyWarnings(el) {
+  // Ensure all dashboard cards are visible (exit profile view if open)
+  const cards = document.querySelectorAll('.dash-body > .card, .dash-body > .dash-grid');
+  const profTab = document.getElementById('tab-profile');
+  cards.forEach(c => c.style.display = '');
+  if (profTab) profTab.style.display = 'none';
+  // Scroll to Early Warning panel
+  const panel = document.getElementById('earlyWarningPanel');
+  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Update active state
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+function goToRiskTable(el) {
+  // Ensure all dashboard cards are visible
+  const cards = document.querySelectorAll('.dash-body > .card, .dash-body > .dash-grid');
+  const profTab = document.getElementById('tab-profile');
+  cards.forEach(c => c.style.display = '');
+  if (profTab) profTab.style.display = 'none';
+  // Reset search + filter so the full table is visible
+  const searchEl = document.getElementById('searchInput');
+  if (searchEl) searchEl.value = '';
+  const filterEl = document.getElementById('riskFilter');
+  if (filterEl) filterEl.value = '';
+  const badgeEl = document.getElementById('sortStatusBadge');
+  if (badgeEl) { badgeEl.textContent = ''; badgeEl.style.display = 'none'; }
+  loadStudents();
+  // Scroll to the full Student Risk Table card
+  const table = document.getElementById('fullStudentRiskCard');
+  if (table) table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Update active state
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
 }
 
 function filterView(risk, el) {

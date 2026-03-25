@@ -52,9 +52,9 @@
     <header class="dash-header">
       <div style="display:flex;align-items:center;gap:.75rem;">
         <button class="mobile-sidebar-btn" aria-label="Toggle navigation">☰</button>
-        <div>
+        <div style="min-width:0;overflow:hidden;">
           <div class="dash-title">Welcome back, <span id="session-name-header">Student</span> 👋</div>
-          <div style="font-size:.75rem;color:var(--text-muted);" id="session-dept">Academic Dashboard · 2024–25</div>
+          <span class="header-dept-full"><div style="font-size:.75rem;color:var(--text-muted);" id="session-dept">Academic Dashboard · 2024–25</div></span>
         </div>
       </div>
       <div class="dash-actions">
@@ -149,7 +149,9 @@
               <div class="chart-title">📈 Marks Progression (MID-1 vs MID-2)</div>
               <span class="badge badge-info" id="semester-badge">Semester –</span>
             </div>
-            <canvas id="marksChart" class="chart-canvas" height="220"></canvas>
+            <div class="chart-scroll-wrap">
+              <canvas id="marksChart" class="chart-canvas" height="220"></canvas>
+            </div>
           </div>
         </div>
 
@@ -169,6 +171,8 @@
               </tbody>
             </table>
           </div>
+          <!-- Mobile card view (visible only on ≤768px via CSS) -->
+          <div id="subjectCardsContainer" class="subject-cards-mobile"></div>
         </div>
       </div><!-- /sec-subjects -->
 
@@ -387,10 +391,25 @@ async function loadDashboard() {
       },
       options: {
         responsive: true,
-        plugins: { legend: { position: 'top' } },
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 12 }, boxWidth: 12 } }
+        },
         scales: {
-          y: { beginAtZero: true, max: 20, grid: { color: 'rgba(0,0,0,.05)' } },
-          x: { grid: { display: false } },
+          y: {
+            beginAtZero: true, max: 20,
+            grid: { color: 'rgba(0,0,0,.05)' },
+            ticks: { font: { size: 11 } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: {
+              font: { size: 11 },
+              maxRotation: 30,
+              minRotation: 0,
+              autoSkip: false,
+            }
+          },
         }
       }
     });
@@ -398,9 +417,9 @@ async function loadDashboard() {
 
   // ── Subject table ──────────────────────────────────────────
   const tbody = document.getElementById('subjectTableBody');
+  const statusColors = { 'Excellent':'badge-success', 'Good':'badge-success', 'Average':'badge-warning', 'At Risk':'badge-danger', 'N/A':'badge-neutral' };
   if (subjects.length) {
     tbody.innerHTML = subjects.map(s => {
-      const statusColors = { 'Excellent':'badge-success', 'Good':'badge-success', 'Average':'badge-warning', 'At Risk':'badge-danger', 'N/A':'badge-neutral' };
       const attColor = s.attendance_pct < 75 ? 'var(--danger)' : s.attendance_pct >= 85 ? 'var(--success)' : 'var(--warning)';
       return `<tr>
         <td>${s.subject_name}</td>
@@ -413,6 +432,28 @@ async function loadDashboard() {
     }).join('');
   } else {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No subject data available yet.</td></tr>';
+  }
+
+  // ── Mobile subject cards ───────────────────────────────────
+  const cardsEl = document.getElementById('subjectCardsContainer');
+  if (cardsEl) {
+    if (subjects.length) {
+      cardsEl.innerHTML = subjects.map(s => {
+        const attColor = s.attendance_pct < 75 ? 'var(--danger)' : s.attendance_pct >= 85 ? 'var(--success)' : 'var(--warning)';
+        return `<div class="subject-card-item">
+          <div class="sc-name">${s.subject_name}</div>
+          <div class="sc-grid">
+            <div class="sc-field"><span class="sc-label">MID-1</span><span class="sc-val">${s.mid1 != null ? s.mid1 : '–'}</span></div>
+            <div class="sc-field"><span class="sc-label">MID-2</span><span class="sc-val">${s.mid2 != null ? s.mid2 : '–'}</span></div>
+            <div class="sc-field"><span class="sc-label">Total</span><span class="sc-val">${s.total > 0 ? s.total + ' / 100' : '–'}</span></div>
+            <div class="sc-field"><span class="sc-label">Attendance</span><span class="sc-val" style="color:${attColor};font-weight:700;">${parseFloat(s.attendance_pct).toFixed(1)}%</span></div>
+          </div>
+          <div class="sc-footer"><span class="sc-label">Status</span><span class="badge ${statusColors[s.status] || 'badge-neutral'}">${s.status}</span></div>
+        </div>`;
+      }).join('');
+    } else {
+      cardsEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:2rem;">No subject data available yet.</div>';
+    }
   }
 
   // ── Suggestions ────────────────────────────────────────────

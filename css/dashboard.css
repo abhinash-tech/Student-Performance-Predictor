@@ -61,6 +61,23 @@
 .prediction-box.low-risk .prediction-risk { color: #059669; }
 .prediction-confidence { font-size: .82rem; color: var(--text-muted); }
 
+/* Dark mode prediction boxes — translucent tinted backgrounds */
+[data-theme="dark"] .prediction-box.high-risk {
+  background: linear-gradient(135deg, rgba(248,81,73,.1) 0%, rgba(220,38,38,.06) 100%);
+  border: 2px solid rgba(248,81,73,.35);
+}
+[data-theme="dark"] .prediction-box.medium-risk {
+  background: linear-gradient(135deg, rgba(227,179,65,.1) 0%, rgba(210,153,34,.06) 100%);
+  border: 2px solid rgba(227,179,65,.35);
+}
+[data-theme="dark"] .prediction-box.low-risk {
+  background: linear-gradient(135deg, rgba(46,160,67,.1) 0%, rgba(5,150,105,.06) 100%);
+  border: 2px solid rgba(46,160,67,.35);
+}
+[data-theme="dark"] .prediction-box.high-risk .prediction-risk { color: #ff7b72; }
+[data-theme="dark"] .prediction-box.medium-risk .prediction-risk { color: #e3b341; }
+[data-theme="dark"] .prediction-box.low-risk .prediction-risk { color: #56d364; }
+
 /* ── Attendance Ring ─────────────────────────────────────────── */
 .attendance-circle {
   width: 120px; height: 120px; position: relative;
@@ -86,7 +103,12 @@
 .risk-pill.high  { background: #fee2e2; color: #991b1b; }
 .risk-pill.medium{ background: #fef3c7; color: #92400e; }
 .risk-pill.low   { background: #d1fae5; color: #065f46; }
-.risk-pill::before { content: '●'; font-size: .5rem; }
+.risk-pill::before { content: '\25CF'; font-size: .5rem; }
+
+/* Dark mode risk pills */
+[data-theme="dark"] .risk-pill.high   { background: rgba(248,81,73,.15);  color: #ff7b72; }
+[data-theme="dark"] .risk-pill.medium { background: rgba(227,179,65,.15); color: #e3b341; }
+[data-theme="dark"] .risk-pill.low    { background: rgba(46,160,67,.15);  color: #56d364; }
 
 /* ── Admin Dashboard ─────────────────────────────────────────── */
 .user-table-avatar {
@@ -103,6 +125,10 @@
 .action-btn.edit:hover { background: var(--primary); color: #fff; }
 .action-btn.del  { background: #fee2e2; color: var(--danger); }
 .action-btn.del:hover  { background: var(--danger); color: #fff; }
+
+/* Dark mode action buttons */
+[data-theme="dark"] .action-btn.edit { background: rgba(88,166,255,.12); color: #79c0ff; }
+[data-theme="dark"] .action-btn.del  { background: rgba(248,81,73,.12);  color: #ff7b72; }
 .system-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 .system-info-item {
   background: var(--bg-secondary); border-radius: var(--radius);
@@ -150,6 +176,9 @@
               transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275),
               visibility 0.2s linear;
   transform-origin: top right;
+}
+[data-theme="dark"] .profile-dropdown {
+  box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
 }
 .profile-dropdown.show {
   opacity: 1;
@@ -210,7 +239,7 @@
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .profile-menu-item:hover {
-  background: var(--bg-hover);
+  background: var(--bg-hover, var(--bg-secondary));
   color: var(--primary);
 }
 .profile-menu-item.danger {
@@ -220,8 +249,8 @@
   padding-top: 0.75rem;
 }
 .profile-menu-item.danger:hover {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: rgba(248,81,73,.1);
+  color: var(--danger);
 }
 .profile-menu-icon {
   font-size: 1.1rem;
